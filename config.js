@@ -1,8 +1,9 @@
 window.PORTFOLIO_CONFIG = {
   name: "Mohamed Yusuf",
+  subtitle: "Photography",
   city: "Minneapolis",
   email: "mymohamedyusuf@gmail.com",
-  pageTitle: "Mohamed Yusuf",
+  pageTitle: "Mohamed Yusuf — Photography",
   copyright: "© 2026 Mohamed Yusuf",
 
   // Consultation Sheet — Google Calendar Appointment + Email Fallback

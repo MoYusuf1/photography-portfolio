@@ -9,6 +9,7 @@
   const smoothWrapper = document.getElementById("smooth-wrapper");
   const navBookLink = document.getElementById("nav-book-link");
   const heroTagline = document.getElementById("hero-tagline");
+  const heroSubtitle = document.getElementById("hero-subtitle");
   const heroGallery = document.getElementById("hero-gallery");
   const footerCopyright = document.getElementById("footer-copyright");
   const cursorPill = document.getElementById("cursor-pill");
@@ -40,6 +41,7 @@
   // --------------------------------------------------------------------------
   document.title = config.pageTitle;
   heroTagline.textContent = config.name;
+  if (heroSubtitle && config.subtitle) heroSubtitle.textContent = config.subtitle;
   footerCopyright.textContent = config.copyright;
   if (navBookLink && config.booking && config.booking.appointmentUrl) {
     navBookLink.href = config.booking.appointmentUrl;
