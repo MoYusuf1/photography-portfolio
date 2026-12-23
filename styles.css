@@ -192,15 +192,6 @@ body.is-loaded .c-navbar {
   transform-origin: 0% 50%;
 }
 
-.nav-plus {
-  display: block;
-  transition: transform 0.65s var(--ease-io);
-}
-
-.c-navbar__links-link:hover .nav-plus--right {
-  transform: rotate(-90deg);
-}
-
 /* ==========================================================================
    Hero Monogram + Name Intro Choreography
    ========================================================================== */
@@ -265,6 +256,54 @@ body.is-loaded .clip-rect--2 {
 body.is-loaded .c-home__tagline {
   opacity: 1;
   transform: translateY(0);
+}
+
+.c-home__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 0 -9px;
+  pointer-events: auto;
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.9s var(--ease-out) 0.54s, transform 0.9s var(--ease-out) 0.54s;
+}
+
+body.is-loaded .c-home__links {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.c-home__icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+}
+
+.c-home__icon::after {
+  content: attr(data-label);
+  position: absolute;
+  top: 100%;
+  left: 9px;
+  font-size: 12px;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.c-home__icon:hover::after,
+.c-home__icon:focus-visible::after {
+  opacity: 1;
+}
+
+@media (hover: none), (max-width: 991px) {
+  .c-home__icon {
+    width: 44px;
+    height: 44px;
+  }
 }
 
 /* ==========================================================================
@@ -613,8 +652,11 @@ body.is-loaded .c-home__tagline {
     margin-top: 84px;
   }
 
-  .c-home__tagline {
+  .c-home__ident {
     order: 1;
+  }
+
+  .c-home__tagline {
     font-size: 18px;
     padding-top: 0;
   }
@@ -674,6 +716,7 @@ body.is-loaded .c-home__tagline {
   .clip-rect--1,
   .clip-rect--2,
   .c-home__tagline,
+  .c-home__links,
   .c-navbar,
   .c-home__gallery-media-wrap {
     transition-duration: 0.01ms !important;

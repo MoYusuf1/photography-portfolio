@@ -11,8 +11,8 @@ window.PORTFOLIO_CONFIG = {
     formEndpoint: ""
   },
 
-  // 5 staggered columns of minimal monochrome squares (zero labels).
-  // Add `src: "./assets/your-photo.jpg"` to any tile when ready.
+  // Placeholder squares, shown only while photos.json is empty.
+  // Add and replace photos on the /admin/ page, not here.
   galleryColumns: [
     [
       { color: "#d4d4d4" },

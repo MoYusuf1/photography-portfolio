@@ -46,48 +46,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // 2. Build 5-Column Staggered Monochrome Gallery
-  // --------------------------------------------------------------------------
-  config.galleryColumns.forEach((colTiles, colIdx) => {
-    const colEl = document.createElement("div");
-    colEl.className = "c-home__gallery-col";
-    colEl.dataset.col = String(colIdx + 1);
-
-    colTiles.forEach((tile, tileIdx) => {
-      const idx = flatTiles.length;
-      flatTiles.push(tile);
-
-      const wrap = document.createElement("div");
-      wrap.className = "c-home__gallery-media-wrap";
-      wrap.style.setProperty("--reveal-delay", `${Math.min((colIdx + tileIdx) * 65, 340)}ms`);
-
-      const inner = document.createElement("div");
-      inner.className = "c-home__gallery-media-inner";
-      inner.style.backgroundColor = tile.color || "#d4d4d4";
-
-      if (tile.src) {
-        const img = document.createElement("img");
-        img.src = tile.src;
-        img.alt = "";
-        img.loading = "eager";
-        inner.appendChild(img);
-      }
-
-      wrap.appendChild(inner);
-      wrap.addEventListener("click", () => openLightbox(idx));
-      wrap.addEventListener("mouseenter", () => {
-        cursorLabel.textContent = "VIEW";
-        cursorPill.classList.add("is-visible");
-      });
-      wrap.addEventListener("mouseleave", () => cursorPill.classList.remove("is-visible"));
-      colEl.appendChild(wrap);
-    });
-
-    heroGallery.appendChild(colEl);
-  });
-
-  // --------------------------------------------------------------------------
-  // 3. Viewport Entrance Observer
+  // 2. Viewport Entrance Observer
   // --------------------------------------------------------------------------
   const revealObserver = new IntersectionObserver(
     (entries) => {
@@ -101,9 +60,92 @@
     { threshold: 0.08, rootMargin: "0px 0px 80px 0px" }
   );
 
-  document.querySelectorAll(".c-home__gallery-media-wrap").forEach((el) => {
-    revealObserver.observe(el);
-  });
+  // --------------------------------------------------------------------------
+  // 3. Build Staggered Gallery (photos.json, or placeholder squares when empty)
+  // --------------------------------------------------------------------------
+  const PHOTO_PATH = /^assets\/photos\/[\w-]+\.jpg$/;
+  // Desktop fills from the middle out, because the outer columns run off-screen.
+  const DESKTOP_FILL = [2, 1, 3, 0, 4];
+  const MOBILE_FILL = [0, 1];
+  let photos = [];
+  let builtFor = "";
+
+  async function loadPhotos() {
+    try {
+      const res = await fetch("./photos.json", { cache: "no-cache" });
+      if (!res.ok) return [];
+      const list = await res.json();
+      return list
+        .filter((p) => p && PHOTO_PATH.test(p.src) && p.w > 0 && p.h > 0)
+        .map((p, i) => ({ src: `./${p.src}`, w: p.w, h: p.h, alt: `Photo ${i + 1} by ${config.name}` }));
+    } catch {
+      return [];
+    }
+  }
+
+  function photoColumns() {
+    const fill = isDesktop() ? DESKTOP_FILL : MOBILE_FILL;
+    const columns = fill.map(() => []);
+    photos.forEach((photo, i) => columns[fill[i % fill.length]].push(photo));
+    // Keep the first row whole until there are enough photos to fill it.
+    columns.forEach((col, i) => {
+      if (!col.length) col.push({ ...config.galleryColumns[i][0], isFiller: true });
+    });
+    return columns;
+  }
+
+  function buildTile(tile, colIdx, tileIdx) {
+    const wrap = document.createElement("div");
+    wrap.className = "c-home__gallery-media-wrap";
+    wrap.style.setProperty("--reveal-delay", `${Math.min((colIdx + tileIdx) * 65, 340)}ms`);
+
+    const inner = document.createElement("div");
+    inner.className = "c-home__gallery-media-inner";
+    inner.style.backgroundColor = tile.color || "#d4d4d4";
+
+    if (tile.src) {
+      wrap.style.aspectRatio = `${tile.w} / ${tile.h}`;
+      const img = document.createElement("img");
+      img.src = tile.src;
+      img.alt = tile.alt;
+      img.loading = tileIdx === 0 ? "eager" : "lazy";
+      inner.appendChild(img);
+    }
+
+    wrap.appendChild(inner);
+    if (tile.isFiller) {
+      wrap.style.cursor = "default";
+    } else {
+      wrap.addEventListener("click", () => openLightbox(flatTiles.indexOf(tile)));
+      wrap.addEventListener("mouseenter", () => {
+        cursorLabel.textContent = "VIEW";
+        cursorPill.classList.add("is-visible");
+      });
+      wrap.addEventListener("mouseleave", () => cursorPill.classList.remove("is-visible"));
+    }
+    revealObserver.observe(wrap);
+    return wrap;
+  }
+
+  function buildGallery() {
+    const layout = photos.length ? (isDesktop() ? "desktop" : "mobile") : "placeholder";
+    if (layout === builtFor) return;
+    builtFor = layout;
+
+    const columns = photos.length ? photoColumns() : config.galleryColumns;
+    flatTiles.splice(0, flatTiles.length, ...(photos.length ? photos : columns.flat()));
+    revealObserver.disconnect();
+    heroGallery.replaceChildren(
+      ...columns.map((colTiles, colIdx) => {
+        const colEl = document.createElement("div");
+        colEl.className = "c-home__gallery-col";
+        colEl.dataset.col = String(colIdx + 1);
+        colEl.append(...colTiles.map((tile, tileIdx) => buildTile(tile, colIdx, tileIdx)));
+        return colEl;
+      })
+    );
+    syncScrollHeight();
+  }
 
   // --------------------------------------------------------------------------
   // 4. Silky Inertia Smooth Scroll + Parallax + Cursor Loop
@@ -196,7 +238,7 @@
       lightboxFrame.style.backgroundColor = "transparent";
       const img = document.createElement("img");
       img.src = tile.src;
-      img.alt = "";
+      img.alt = tile.alt;
       lightboxFrame.appendChild(img);
     } else {
       lightboxFrame.style.backgroundColor = tile.color || "#d4d4d4";
@@ -296,9 +338,16 @@
     }
   });
 
-  window.addEventListener("resize", syncScrollHeight);
+  window.addEventListener("resize", () => {
+    buildGallery();
+    syncScrollHeight();
+  });
 
   // Boot
+  loadPhotos().then((list) => {
+    photos = list;
+    buildGallery();
+  });
   syncScrollHeight();
   requestAnimationFrame(() => {
     body.classList.add("is-loaded");
