@@ -6,6 +6,8 @@
   --ease: cubic-bezier(0.645, 0.045, 0.355, 1);
   --out: cubic-bezier(0.16, 1, 0.3, 1);
   --gutter: clamp(18px, 2.1vw, 48px);
+  --glass-high: 58px; /* the glass bar's height, and its distance from the edge of the window */
+  --glass-gap: clamp(12px, 2.5svh, 22px);
   --size: calc((50vw - 34px) / 2.71); /* the name on phones: "Yusuf" as wide as a column */
 }
 
@@ -133,7 +135,6 @@ svg {
 }
 
 /* ---------------------------------------------------------------- First screen */
-/* Small logo on the left. Resume, Instagram and Book on the right, as small icons. */
 .top {
   position: absolute;
   z-index: 2;
@@ -150,49 +151,81 @@ svg {
   aspect-ratio: 773 / 503;
 }
 
-.icons {
+/* ---------------------------------------------------------------- Glass bar */
+/* The frosted look is for browsers that cannot draw the glass. */
+.bar {
+  position: fixed;
+  z-index: 3;
+  left: 50%;
+  top: var(--glass-gap);
+  translate: -50% 0;
   display: flex;
-  gap: clamp(4px, 0.7vw, 14px);
+  justify-content: center;
+  align-items: stretch;
+  height: var(--glass-high);
+  padding: 0 10px;
+  overflow: clip;
+  border-radius: calc(var(--glass-high) / 2);
+  background: rgba(38, 38, 38, 0.8);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: inset 0 0 0 1px rgba(247, 240, 229, 0.2), 0 10px 34px rgba(0, 0, 0, 0.42);
+  white-space: nowrap;
 }
 
-.icons a {
-  position: relative;
+.bar.is-glass {
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.42);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .bar {
+    background: #1d1d1d;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+.glass {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.bar a {
   display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
+  align-content: center;
+  justify-items: center;
+  gap: 4px;
+  width: 78px;
+  font: 500 11.5px/1 var(--text);
+  letter-spacing: 0.01em;
 }
 
-.icons .icon {
-  width: 28px;
-  height: 28px;
+.bar .icon {
+  width: 22px;
+  height: 22px;
+  stroke-width: 1.6;
   transition: transform 0.45s var(--out);
 }
 
-/* The word shows on hover. */
-.icons a::after {
-  content: attr(data-label);
-  position: absolute;
-  top: calc(100% + 2px);
-  font: 500 13px/1.2 var(--text);
-  opacity: 0;
-  transform: translateY(-5px);
-  transition: opacity 0.3s, transform 0.45s var(--out);
+.bar :is(a, button):focus-visible {
+  outline-offset: -5px;
+  border-radius: 22px;
 }
 
-.icons a:focus-visible::after {
-  opacity: 1;
-  transform: none;
+.bar :is(a, button):active .icon {
+  transform: scale(0.88);
 }
 
 @media (hover: hover) {
-  .icons a:hover .icon {
-    transform: translateY(-3px);
-  }
-
-  .icons a:hover::after {
-    opacity: 1;
-    transform: none;
+  .bar a:hover:not(:active) .icon {
+    transform: translateY(-2px);
   }
 }
 
@@ -241,6 +274,27 @@ svg {
 
 .col:nth-child(3) {
   margin-top: 9.5vw;
+}
+
+/* With only a few photos: three big uneven columns that start under the name. */
+.photos.is-few {
+  justify-content: center;
+  width: 100%;
+  margin-left: 0;
+  padding: calc(max(12svh, 60px) + 1.02 * min(9.8vw, 21svh) + 3.4svh) var(--gutter) 0;
+}
+
+.is-few .col {
+  flex: 0 1 calc((100% - 20px) / 3);
+  margin-top: 0;
+}
+
+.is-few .col:nth-child(1) {
+  margin-top: 8.5vw;
+}
+
+.is-few .col:nth-child(3) {
+  margin-top: 4vw;
 }
 
 .tile {
@@ -361,50 +415,114 @@ dialog:not([open]) {
   animation: fade-out 0.55s 0.08s var(--ease) both;
 }
 
-.gallery > :not(.gallery__stage) {
-  z-index: 1;
-  animation: fade-in 0.45s 0.25s both;
+/* The focus ring is for people who move with the Tab key (script.js). */
+.by-pointer :focus-visible {
+  outline: none;
 }
 
-.gallery.is-closing > :not(.gallery__stage) {
-  animation: fade-out 0.2s both;
+/* Nothing peeks out above the CV. */
+#bar {
+  transition: opacity 0.3s, visibility 0s 0.25s;
+}
+
+html:has(.cv[open]:not(.is-closing)) #bar {
+  opacity: 0;
+}
+
+/* The scrollbar goes away behind a pop-up. This keeps the bar where it was. */
+html:has(dialog[open]) #bar {
+  margin-left: calc(var(--bar, 0px) / -2);
+}
+
+/* Everything in the gallery stands on one middle line: the glass bar, the photo and the small photos.
+   The bar and the small photos are equally high, and equally far from the edge and from the photo. */
+.gallery .bar {
+  position: absolute;
+  animation: fade-in var(--swap, 0.12s) both, bar-over 0.5s 0.12s var(--out) both;
+}
+
+.gallery .bar > :not(.glass) {
+  animation: fade-in 0.35s 0.12s both;
+}
+
+.gallery.is-closing .bar {
+  animation: bar-back 0.25s var(--out) both, fade-out 0.15s 0.25s both;
+}
+
+.gallery.is-closing .bar > :not(.glass) {
+  animation: fade-out 0.15s both;
+}
+
+/* On computers it comes exactly over the bar of the page. So the glass seems to stay, and only what stands in it changes.
+   The page has a scrollbar and the gallery does not, so their middles are half a scrollbar apart. */
+@keyframes bar-over {
+  from {
+    translate: calc(-50% - var(--bar, 0px) / 2) 0;
+  }
+}
+
+@keyframes bar-back {
+  to {
+    translate: calc(-50% - var(--bar, 0px) / 2) 0;
+  }
+}
+
+html:has(.gallery[open]:not(.is-closing)) #bar {
+  visibility: hidden;
+  transition: visibility 0s 0.12s;
+}
+
+/* The arrows and the count stand where CV, Instagram and Book stand on the page. */
+.gallery .bar > :not(.glass) {
+  min-width: 78px;
+}
+
+.gallery .bar button {
+  display: grid;
+  place-items: center;
+}
+
+#gallery-prev .icon {
+  rotate: 180deg;
+}
+
+@media (hover: hover) {
+  :is(#gallery-prev, #gallery-next):hover:not(:active) .icon {
+    transform: translateX(3px);
+  }
 }
 
 .gallery__count {
-  position: absolute;
-  left: var(--gutter);
-  top: calc(var(--gutter) - 8px);
   display: flex;
+  align-items: center;
+  justify-content: center;
   gap: 0.14em;
-  font: 400 clamp(34px, 3.2vw, 54px) / 1 var(--display);
+  font: 400 26px/1 var(--display);
   font-variant-numeric: lining-nums;
 }
 
 /* The slash of the font is a hairline, so draw a stronger one. */
 .gallery__slash {
-  width: 0.065em;
-  height: 1em;
+  width: 0.075em;
+  height: 0.95em;
   margin: 0 0.12em;
   background: currentColor;
-  color: inherit;
   text-indent: -99em;
   overflow: hidden;
   transform: rotate(16deg);
 }
 
-.gallery > .plain {
-  position: absolute;
-  right: var(--gutter);
-  top: calc(var(--gutter) - 10px);
-}
-
+/* The photo is as large as fits in between. The stage fills the window: pressing it anywhere goes back to the page. */
 .gallery__stage {
   position: absolute;
-  inset: clamp(76px, 7vh, 100px) clamp(100px, 9vw, 190px) 124px;
+  inset: 0;
+  padding: calc(2 * var(--glass-gap) + var(--glass-high)) 28px;
   container-type: size;
   display: grid;
   place-items: center;
   touch-action: pinch-zoom;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent; /* a tap would flash the whole screen */
 }
 
 .gallery__stage img {
@@ -418,50 +536,22 @@ dialog:not([open]) {
   -webkit-user-drag: none;
 }
 
-.gallery__prev,
-.gallery__next {
-  position: absolute;
-  top: calc(50% - 52px);
-  left: calc(var(--gutter) - 12px);
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-}
-
-.gallery__next {
-  left: auto;
-  right: calc(var(--gutter) - 12px);
-}
-
-:is(.gallery__prev, .gallery__next) .icon {
-  width: 34px;
-  height: 34px;
-  stroke-width: 1.3;
-  transition: transform 0.45s var(--out);
-}
-
-.gallery__prev .icon {
-  rotate: 180deg;
-}
-
-@media (hover: hover) {
-  :is(.gallery__prev, .gallery__next):hover .icon {
-    transform: translateX(6px);
-  }
-}
-
 .gallery__strip {
   position: absolute;
+  z-index: 1;
   left: 50%;
-  bottom: var(--gutter);
+  bottom: var(--glass-gap);
   translate: -50% 0;
   display: flex;
   gap: 8px;
-  max-width: min(60vw, 1000px);
-  padding: 4px;
+  max-width: min(100% - 20px, 702px); /* the photo you are on, and six on each side */
   overflow-x: auto;
   scrollbar-width: none;
+  animation: fade-in 0.45s 0.25s both;
+}
+
+.gallery.is-closing .gallery__strip {
+  animation: fade-out 0.2s both;
 }
 
 .gallery__strip::-webkit-scrollbar {
@@ -471,7 +561,7 @@ dialog:not([open]) {
 .thumb {
   flex: none;
   width: 44px;
-  height: 58px;
+  height: var(--glass-high);
   overflow: hidden;
   background: #1f1e1d;
   opacity: 0.45;
@@ -490,6 +580,10 @@ dialog:not([open]) {
   opacity: 1;
 }
 
+.thumb:focus-visible {
+  outline-offset: -3px;
+}
+
 /* Full width at once on opening, so the strip can scroll to the last photo. */
 .is-still .thumb {
   transition: none;
@@ -501,12 +595,12 @@ dialog:not([open]) {
   }
 }
 
-.gallery.is-single :is(.gallery__prev, .gallery__next, .gallery__strip) {
-  display: none;
+.gallery.is-single :is(#gallery-prev, #gallery-next, .gallery__strip) {
+  visibility: hidden;
 }
 
-/* Resume: the PDF page on black, at the size of real paper */
-.resume {
+/* CV: the PDF page on black, at the size of real paper */
+.cv {
   position: fixed;
   inset: 0;
   width: 100%;
@@ -516,28 +610,28 @@ dialog:not([open]) {
   color: var(--paper);
 }
 
-.resume[open] {
+.cv[open] {
   display: flex;
   flex-direction: column;
 }
 
-.resume::backdrop {
+.cv::backdrop {
   background: rgba(14, 14, 14, 0.92);
   animation: fade-in 0.4s both;
 }
 
-.resume.is-closing::backdrop {
+.cv.is-closing::backdrop {
   animation: fade-out 0.45s both;
 }
 
 /* The bar and the page keep the same room for a scrollbar, so their right edges line up. */
-.resume__bar,
-.resume__scroll {
+.cv__bar,
+.cv__scroll {
   scrollbar-gutter: stable;
   scrollbar-width: thin;
 }
 
-.resume__bar {
+.cv__bar {
   display: flex;
   justify-content: flex-end;
   overflow: hidden;
@@ -545,11 +639,11 @@ dialog:not([open]) {
   animation: fade-in 0.4s both;
 }
 
-.resume__bar a {
+.cv__bar a {
   margin-right: max(var(--gutter), (100% - 816px) / 2);
 }
 
-.resume__scroll {
+.cv__scroll {
   flex: 1;
   min-height: 0;
   overflow: auto;
@@ -558,20 +652,31 @@ dialog:not([open]) {
   scrollbar-color: rgba(247, 240, 229, 0.35) transparent;
 }
 
-.resume__page {
-  display: block;
+.cv__page {
+  position: relative;
   width: min(816px, 100% - 2 * var(--gutter));
-  height: auto;
   margin: 0 auto 40px;
   background: #fff;
   animation: page-in 0.75s var(--out) both;
 }
 
-.resume.is-closing .resume__bar {
+.cv__page img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.cv__page a {
+  position: absolute;
+  outline-color: #111;
+  outline-offset: -1px;
+}
+
+.cv.is-closing .cv__bar {
   animation: fade-out 0.3s both;
 }
 
-.resume.is-closing .resume__page {
+.cv.is-closing .cv__page {
   animation: page-out 0.45s var(--ease) both;
 }
 
@@ -620,6 +725,7 @@ dialog:not([open]) {
 
   .foot {
     padding-top: 96px;
+    padding-bottom: calc(2 * var(--glass-gap) + var(--glass-high)); /* clear of the glass bar */
   }
 
   .foot__logo {
@@ -629,43 +735,12 @@ dialog:not([open]) {
 }
 
 @media (max-width: 700px) {
-  .icons .icon {
-    width: 26px;
-    height: 26px;
-  }
-
-  .gallery__stage {
-    inset: 84px 0 116px;
-  }
-
-  .gallery__stage img {
-    width: min(100cqw - 2 * var(--gutter), 100cqh * var(--ratio));
-  }
-
-  .gallery__prev,
-  .gallery__next {
-    top: auto;
-    bottom: 23px;
-    left: 6px;
-    width: 52px;
-  }
-
-  .gallery__next {
-    left: auto;
-    right: 6px;
-  }
-
-  .gallery__strip {
-    bottom: 18px;
-    max-width: calc(100% - 124px);
-  }
-
-  .resume__page {
+  .cv__page {
     width: calc(100% - 16px);
     cursor: zoom-in;
   }
 
-  .resume__page.is-big {
+  .cv__page.is-big {
     width: 816px;
     max-width: none;
     margin-inline: 8px;
@@ -673,20 +748,49 @@ dialog:not([open]) {
   }
 }
 
-/* ---------------------------------------------------------------- Phones held sideways */
-@media (max-height: 520px) {
-  .gallery__strip {
-    display: none;
+/* ---------------------------------------------------------------- Phones, held either way: the bar is near the thumb */
+@media (max-width: 991px) and (max-aspect-ratio: 1/1), (max-height: 520px) {
+  .bar {
+    --bar-from: 26px;
+    top: auto;
+    bottom: var(--glass-gap);
   }
 
   .gallery__stage {
-    inset: 14px 100px;
+    padding-inline: 10px;
+  }
+}
+
+/* Upright, the gallery's bar goes to the top, because the small photos are at the bottom.
+   So it does not come over the bar of the page, and both just fade. */
+@media (max-width: 991px) and (max-aspect-ratio: 1/1) and (min-height: 521px) {
+  .gallery .bar {
+    --swap: 0.4s;
+    top: var(--glass-gap);
+    bottom: auto;
   }
 
-  .gallery__prev,
-  .gallery__next {
-    top: calc(50% - 28px);
-    bottom: auto;
+  .gallery.is-closing .bar {
+    animation: fade-out 0.2s both;
+  }
+
+  html:has(.gallery[open]:not(.is-closing)) #bar {
+    visibility: visible;
+  }
+}
+
+/* Sideways there is no room for the small photos. The photo stands behind the middle of the glass. */
+@media (max-height: 520px) {
+  :root {
+    --glass-high: 52px;
+  }
+
+  .gallery__stage {
+    padding-block: 14px calc(var(--glass-gap) + var(--glass-high) / 2);
+  }
+
+  .gallery__strip {
+    display: none;
   }
 }
 
@@ -718,19 +822,18 @@ dialog:not([open]) {
   animation: rise 0.9s 0.7s var(--out) both;
 }
 
-.js.is-open .icons a {
-  animation: rise 0.9s 0.8s var(--out) both;
+.js.is-open #bar {
+  animation: bar-in 0.9s 0.8s var(--out) both;
 }
 
-.js.is-open .icons a:nth-child(2) {
-  animation-delay: 0.88s;
+@keyframes bar-in {
+  from {
+    opacity: 0;
+    translate: -50% var(--bar-from, -26px);
+  }
 }
 
-.js.is-open .icons a:nth-child(3) {
-  animation-delay: 0.96s;
-}
-
-.js:not(.is-open) :is(.top, .name) {
+.js:not(.is-open) :is(.top, .name, #bar) {
   visibility: hidden;
   animation: hold 0s 4s forwards; /* still shows if the script fails */
 }

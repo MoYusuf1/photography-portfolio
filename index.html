@@ -17,7 +17,7 @@
     href="https://fonts.googleapis.com/css2?family=Gloock&family=Instrument+Sans:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=2" />
 </head>
 <body>
   <!-- Logo and icons, reused across the page -->
@@ -33,7 +33,7 @@
       <use href="#logo-m" x="240" y="398" width="559" height="413" />
       <use href="#logo-y" x="592" y="463" width="421" height="438" />
     </symbol>
-    <symbol id="i-resume" viewBox="0 0 24 24"><path d="M6 2.75h8.2L18.5 7v14.25H6z" /><path d="M14 2.9v4.3h4.3M9.2 12h6M9.2 15.4h6" /></symbol>
+    <symbol id="i-cv" viewBox="0 0 24 24"><path d="M6 2.75h8.2L18.5 7v14.25H6z" /><path d="M14 2.9v4.3h4.3M9.2 12h6M9.2 15.4h6" /></symbol>
     <symbol id="i-instagram" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4.2" /><circle class="is-solid" cx="17.1" cy="6.9" r="1.1" /></symbol>
     <symbol id="i-book" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16.5" rx="2" /><path d="M3 9.6h18M8 2.6v3.8M16 2.6v3.8" /><rect class="is-solid" x="13.4" y="13.2" width="4" height="4" rx="0.6" /></symbol>
     <symbol id="i-next" viewBox="0 0 24 24"><path d="M4 12h16M13.5 5.5 20 12l-6.5 6.5" /></symbol>
@@ -43,18 +43,21 @@
   <main id="top">
     <div class="top">
       <svg class="top__logo" aria-hidden="true"><use href="#logo" /></svg>
-      <nav class="icons" aria-label="Resume, Instagram and booking">
-        <a href="./resume/Mohamed-Yusuf-Resume.pdf" data-open="resume" aria-label="Resume" data-label="Resume">
-          <svg class="icon" aria-hidden="true"><use href="#i-resume" /></svg>
-        </a>
-        <a href="https://www.instagram.com/myusuf.studio/" target="_blank" rel="noopener noreferrer" aria-label="Instagram, @myusuf.studio" data-label="Instagram">
-          <svg class="icon" aria-hidden="true"><use href="#i-instagram" /></svg>
-        </a>
-        <a href="https://calendar.app.google/1jQS7v5RrvbX7D3cA" target="_blank" rel="noopener noreferrer" data-book aria-label="Book a time" data-label="Book">
-          <svg class="icon" aria-hidden="true"><use href="#i-book" /></svg>
-        </a>
-      </nav>
     </div>
+
+    <!-- A bar of glass that stays in view. The name and the photos bend as they pass behind it,
+         and their light falls on its edge (glass.js). -->
+    <nav class="bar" id="bar" aria-label="CV, Instagram and booking">
+      <a href="./cv/Mohamed-Yusuf-CV.pdf" data-open="cv">
+        <svg class="icon" aria-hidden="true"><use href="#i-cv" /></svg>CV
+      </a>
+      <a href="https://www.instagram.com/myusuf.studio/" target="_blank" rel="noopener noreferrer" aria-label="Instagram, @myusuf.studio">
+        <svg class="icon" aria-hidden="true"><use href="#i-instagram" /></svg>Instagram
+      </a>
+      <a href="https://calendar.app.google/1jQS7v5RrvbX7D3cA" target="_blank" rel="noopener noreferrer" data-book aria-label="Book a time">
+        <svg class="icon" aria-hidden="true"><use href="#i-book" /></svg>Book
+      </a>
+    </nav>
 
     <h1 class="name" id="name">Mohamed Yusuf</h1>
 
@@ -70,28 +73,38 @@
   <!-- Gallery: opens when a photo is pressed -->
   <dialog class="gallery" id="gallery" aria-label="Gallery">
     <p class="sr" id="gallery-said" aria-live="polite"></p>
-    <p class="gallery__count" aria-hidden="true"><span id="gallery-now">1</span><span class="gallery__slash">/</span><span id="gallery-all">1</span></p>
-    <button type="button" class="plain" data-close autofocus>Close</button>
+    <button type="button" class="sr" tabindex="-1" data-close>Close photos</button>
     <div class="gallery__stage" id="gallery-stage"></div>
-    <button type="button" class="gallery__prev" id="gallery-prev" aria-label="Previous photo"><svg class="icon"><use href="#i-next" /></svg></button>
-    <button type="button" class="gallery__next" id="gallery-next" aria-label="Next photo"><svg class="icon"><use href="#i-next" /></svg></button>
+    <div class="bar" id="gallery-bar">
+      <button type="button" id="gallery-prev" aria-label="Previous photo"><svg class="icon"><use href="#i-next" /></svg></button>
+      <p class="gallery__count" aria-hidden="true"><span id="gallery-now">1</span><span class="gallery__slash">/</span><span id="gallery-all">1</span></p>
+      <button type="button" id="gallery-next" aria-label="Next photo" autofocus><svg class="icon"><use href="#i-next" /></svg></button>
+    </div>
     <div class="gallery__strip" id="gallery-strip"></div>
   </dialog>
 
-  <!-- Resume: a picture of the PDF page. After changing the PDF, make the picture again:
-       pdftocairo -svg Mohamed-Yusuf-Resume.pdf Mohamed-Yusuf-Resume.svg -->
-  <dialog class="resume" id="resume" aria-label="Resume">
-    <div class="resume__bar">
-      <a class="plain" href="./resume/Mohamed-Yusuf-Resume.pdf" download><span>Download PDF</span><svg class="icon" aria-hidden="true"><use href="#i-down" /></svg></a>
+  <!-- CV: a picture of the PDF page. After changing the PDF, make the picture again:
+       pdftocairo -svg Mohamed-Yusuf-CV.pdf Mohamed-Yusuf-CV.svg
+       Links in a picture do not work, so three clear links lie on top of its words.
+       If those words move, change the places below. They are in % of the page. -->
+  <dialog class="cv" id="cv" aria-label="CV">
+    <div class="cv__bar">
+      <a class="plain" href="./cv/Mohamed-Yusuf-CV.pdf" download><span>Download PDF</span><svg class="icon" aria-hidden="true"><use href="#i-down" /></svg></a>
     </div>
     <!-- Press beside the page, Esc or Back to close. This button is for screen readers only. -->
-    <button type="button" class="sr" tabindex="-1" data-close>Close resume</button>
-    <div class="resume__scroll" id="resume-scroll" tabindex="-1" autofocus>
-      <img class="resume__page" id="resume-page" src="./resume/Mohamed-Yusuf-Resume.svg" width="816" height="1056" loading="lazy" alt="Resume of Mohamed Yusuf, photographer in Minneapolis. The PDF has the same text." />
+    <button type="button" class="sr" tabindex="-1" data-close>Close CV</button>
+    <div class="cv__scroll" id="cv-scroll" tabindex="-1" autofocus>
+      <div class="cv__page" id="cv-page">
+        <img src="./cv/Mohamed-Yusuf-CV.svg" width="816" height="1056" loading="lazy" alt="CV of Mohamed Yusuf, photographer in Minneapolis. The PDF has the same text." />
+        <a data-email aria-label="Email" style="left: 32.68%; top: 11.11%; width: 25.16%; height: 2.34%"></a>
+        <a href="./" data-close aria-label="Portfolio" style="left: 32.35%; top: 13.45%; width: 8.66%; height: 2.4%"></a>
+        <a href="https://www.instagram.com/myusuf.studio/" target="_blank" rel="noopener noreferrer" aria-label="Instagram, @myusuf.studio" style="left: 41.01%; top: 13.45%; width: 9.97%; height: 2.4%"></a>
+      </div>
     </div>
   </dialog>
 
   <script src="./config.js"></script>
-  <script src="./script.js"></script>
+  <script src="./glass.js?v=2"></script>
+  <script src="./script.js?v=2"></script>
 </body>
 </html>

@@ -15,6 +15,7 @@
   // --------------------------------------------------------------------------
   document.title = config.pageTitle;
   all("[data-book]").forEach((a) => (a.href = config.booking.appointmentUrl));
+  all("[data-email]").forEach((a) => (a.href = `mailto:${config.email}`));
   all("[data-copyright]").forEach((p) => (p.textContent = config.copyright));
 
   // --------------------------------------------------------------------------
@@ -245,9 +246,11 @@
   ];
   // Wide windows fill from the middle out, because the outer columns run off the sides.
   const WIDE_FILL = [2, 1, 3, 0, 4];
+  const FEW_FILL = [1, 0, 2]; // three big columns, until there are eight photos
   const NARROW_FILL = [0, 1];
   // How far each column drifts between the top and the end of the page, in pixels on a 1440 wide window.
   const DRIFT = [100, -120, 190, -80, 120];
+  const FEW_DRIFT = [60, -70, 120];
   const wall = $("photos");
   let photos = [];
   let tiles = []; // one per photo
@@ -299,17 +302,15 @@
   }
 
   function buildWall() {
-    const fill = narrow.matches ? NARROW_FILL : WIDE_FILL;
+    const few = !narrow.matches && tiles.length < 8;
+    const fill = narrow.matches ? NARROW_FILL : few ? FEW_FILL : WIDE_FILL;
     const columns = fill.map(() => []);
-    tiles.forEach((tile, i) => columns[fill[i % fill.length]].push(tile));
-    // With only a few photos, one dark frame keeps the first row whole.
-    columns.forEach((column) => {
-      if (column.length) return;
-      column.push(document.createElement("div"));
-      column[0].className = "tile";
-    });
+    // On phones the last photo always goes right: that column starts higher, so it has the room.
+    const last = narrow.matches ? tiles.length - 1 : 0;
+    tiles.forEach((tile, i) => columns[last && i === last ? 1 : fill[i % fill.length]].push(tile));
+    wall.classList.toggle("is-few", few);
     wall.replaceChildren(
-      ...columns.map((column, x) => {
+      ...columns.filter((column) => column.length).map((column, x) => {
         const el = document.createElement("div");
         el.className = "col";
         column.forEach((tile, y) => {
@@ -336,20 +337,21 @@
   function drift() {
     const still = narrow.matches || calm.matches;
     const done = clamp(scrollY / Math.max(1, root.scrollHeight - innerHeight), 0, 1) * Math.min(1, innerWidth / 1440);
+    const far = wall.classList.contains("is-few") ? FEW_DRIFT : DRIFT;
     [...wall.children].forEach((column, i) => {
-      column.style.transform = still ? "" : `translateY(${(DRIFT[i] * done).toFixed(1)}px)`;
+      column.style.transform = still ? "" : `translateY(${(far[i] * done).toFixed(1)}px)`;
     });
   }
 
   // --------------------------------------------------------------------------
-  // 4. Pop-ups. Each has an address (#resume, #photo-3), so Back closes it
+  // 4. Pop-ups. Each has an address (#cv, #photo-3), so Back closes it
   //    and a link to it works.
   // --------------------------------------------------------------------------
-  const resume = $("resume");
+  const cv = $("cv");
   const gallery = $("gallery");
-  const page = $("resume-page");
-  const pageArea = $("resume-scroll");
-  const popups = [resume, gallery];
+  const page = $("cv-page");
+  const pageArea = $("cv-scroll");
+  const popups = [cv, gallery];
   let goingBack = false;
 
   function visit(hash) {
@@ -369,8 +371,9 @@
   }
 
   function route() {
+    if (location.hash === "#resume") history.replaceState(history.state, "", "#cv"); // the old address still works
     const number = Number(location.hash.match(/^#photo-(\d+)$/)?.[1]);
-    const wanted = location.hash === "#resume" ? resume : photos[number - 1] && gallery;
+    const wanted = location.hash === "#cv" ? cv : photos[number - 1] && gallery;
     popups.forEach((popup) => popup !== wanted && hide(popup));
     if (!wanted) return;
     gliding = false;
@@ -379,7 +382,7 @@
     if (!popups.some((p) => p.open)) root.style.setProperty("--bar", `${innerWidth - root.clientWidth}px`);
     if (!wanted.open) wanted.showModal();
     if (wanted === gallery) showPhoto(number - 1, fresh);
-    if (wanted === resume && fresh) {
+    if (wanted === cv && fresh) {
       page.classList.remove("is-big");
       pageArea.scrollTo(0, 0);
     }
@@ -406,24 +409,24 @@
     });
     // Browsers may close a pop-up themselves, for example on a second Escape.
     popup.addEventListener("close", () => {
-      const own = popup === gallery ? /^#photo-/ : /^#resume$/;
+      const own = popup === gallery ? /^#photo-/ : /^#cv$/;
       if (!popup.classList.contains("is-closing") && own.test(location.hash)) leave();
     });
   });
 
   document.addEventListener("click", (e) => {
     const link = e.target.closest?.("[data-open], [data-close]");
-    // Pressed beside the resume page, but not on its scrollbar.
-    if (e.target === resume || e.target.matches?.(".resume__bar") || (e.target === pageArea && e.clientX < pageArea.clientWidth)) leave();
+    // Pressed beside the CV page, but not on its scrollbar.
+    if (e.target === cv || e.target.matches?.(".cv__bar") || (e.target === pageArea && e.clientX < pageArea.clientWidth)) leave();
     if (!link || e.metaKey || e.ctrlKey || e.shiftKey) return;
     e.preventDefault();
     if (link.dataset.open) visit(`#${link.dataset.open}`);
     else leave();
   });
 
-  // On phones, a tap zooms the resume in to reading size at that spot, and out again.
+  // On phones, a tap zooms the CV in to reading size at that spot, and out again.
   page.addEventListener("click", (e) => {
-    if (innerWidth > 700) return;
+    if (innerWidth > 700 || e.target.closest("a")) return;
     const at = page.getBoundingClientRect();
     const x = (e.clientX - at.left) / at.width;
     const y = (e.clientY - at.top) / at.height;
@@ -481,6 +484,7 @@
     const leaving = fresh ? null : old.pop();
     old.forEach((el) => el.remove());
 
+    galleryGlass.wake(1300);
     if (fresh) usedKeys = false;
     if (fresh) growPhoto(img);
     else if (calm.matches) leaving?.remove();
@@ -559,6 +563,75 @@
     });
   }
 
+  // --------------------------------------------------------------------------
+  // 6. Glass (glass.js): one bar on the page, one in the gallery
+  // --------------------------------------------------------------------------
+
+  // Words and the logo as pictures, so the glass can bend them too. Each is drawn once per size.
+  const pictures = new Map();
+  function pictureOf(el) {
+    const { left, top, width, height } = el.getBoundingClientRect();
+    const { fontSize, fontWeight, fontFamily, color } = getComputedStyle(el);
+    const size = parseFloat(fontSize);
+    const room = size * 0.3; // for the parts of letters that stick out
+    const box = new DOMRect(left - room, top - room, width + 2 * room, height + 2 * room);
+    const key = [el.textContent, fontSize, Math.round(width)].join();
+    if (!pictures.has(key)) {
+      const picture = document.createElement("canvas");
+      picture.width = Math.ceil(box.width * 2);
+      picture.height = Math.ceil(box.height * 2);
+      const pen = picture.getContext("2d");
+      pen.scale(2, 2);
+      pen.font = `${fontWeight} ${fontSize} ${fontFamily}`;
+      pen.fillStyle = color;
+      const { fontBoundingBoxAscent: up, fontBoundingBoxDescent: down } = pen.measureText("M");
+      pen.fillText(el.textContent, room, room + (height + up - down) / 2);
+      pictures.set(key, picture);
+    }
+    return { img: pictures.get(key), box };
+  }
+
+  const logo = new Image();
+  logo.src = `data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="773" height="503" viewBox="240 398 773 503" fill="#f7f0e5">${$("logo-m").innerHTML}${$("logo-y").innerHTML}</svg>`
+  )}`;
+
+  const onPage = (near) => {
+    const close = (el) => near(el.getBoundingClientRect());
+    return [
+      ...all(".name__cap:not([data-flying]), .name__rest:not([data-flying]), [data-copyright]").filter(close).map(pictureOf),
+      ...all(".foot__logo").filter(close).map((el) => ({ img: logo, box: el.getBoundingClientRect() })),
+      ...tiles.filter(close).map((tile) => {
+        const img = tile.firstElementChild;
+        return { img, box: img.getBoundingClientRect(), clip: tile.getBoundingClientRect(), alpha: +getComputedStyle(tile).opacity, photo: true };
+      })
+    ];
+  };
+
+  const onStage = () =>
+    [...stage.children].map((img) => {
+      const box = img.getBoundingClientRect();
+      const { opacity, clipPath } = getComputedStyle(img);
+      const cut = clipPath.startsWith("inset(") ? clipPath.slice(6, -1).split(" ").map(parseFloat) : [0];
+      const right = cut[1] ?? cut[0];
+      const left = cut[3] ?? right;
+      const clip = { left: box.left + (box.width * left) / 100, top: box.top, width: (box.width * (100 - left - right)) / 100, height: box.height };
+      return { img, box, clip, alpha: +opacity, photo: true };
+    });
+
+  // The focus ring is only for people who use the Tab key, not for a mouse or a finger.
+  root.classList.add("by-pointer");
+  addEventListener("pointerdown", () => root.classList.add("by-pointer"), true);
+  addEventListener("keydown", (e) => e.key === "Tab" && root.classList.remove("by-pointer"), true);
+
+  const glass = window.makeGlass || (() => ({ wake() {} })); // the site works without glass.js too
+  glass($("bar"), onPage);
+  const galleryGlass = glass($("gallery-bar"), (near) => [
+    ...onPage(near),
+    { fill: "#0e0e0e", alpha: +getComputedStyle(gallery, "::before").opacity },
+    ...onStage()
+  ]);
+
   $("gallery-prev").addEventListener("click", () => goTo(current - 1));
   $("gallery-next").addEventListener("click", () => goTo(current + 1));
   gallery.addEventListener("keydown", (e) => {
@@ -569,9 +642,10 @@
     goTo(move);
   });
 
-  // Swipe sideways for the next photo, down to close. Pinch still zooms.
+  // Swipe sideways for the next photo. Swipe down, or press, to go back to the page. Pinch still zooms.
   let drag = null;
   stage.addEventListener("pointerdown", (e) => {
+    if (!e.isPrimary && !drag?.axis) drag = null; // two fingers are for zooming
     if (!e.isPrimary || e.button || (window.visualViewport?.scale ?? 1) > 1.02) return;
     drag = { x: e.clientX, y: e.clientY, img: stage.lastElementChild, axis: "" };
   });
@@ -584,6 +658,7 @@
       drag.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
       stage.setPointerCapture(e.pointerId);
     }
+    galleryGlass.wake();
     const down = Math.max(0, dy);
     drag.img.style.transform =
       drag.axis === "x" ? `translateX(${dx}px)` : `translateY(${down}px) scale(${1 - Math.min(down, 500) / 1400})`;
@@ -595,7 +670,7 @@
     const dx = e.clientX - x;
     if (e.type === "pointerup" && axis === "x" && Math.abs(dx) > 60 && photos.length > 1) return goTo(current + (dx < 0 ? 1 : -1));
     if (e.type === "pointerup" && axis === "y" && e.clientY - y > 90) return leave();
-    if (e.type === "pointerup" && !axis && e.target === stage) return leave(); // pressed beside the photo
+    if (e.type === "pointerup" && !axis) return leave(); // pressed the photo, or beside it
     if (img.style.transform) {
       img.animate([{ transform: img.style.transform }, { transform: "none" }], { duration: 450, easing: OUT });
       img.style.transform = "";
@@ -605,7 +680,7 @@
   stage.addEventListener("pointercancel", drop);
 
   // --------------------------------------------------------------------------
-  // 6. Scrolling. Softens the mouse wheel. Touch, keys and the scrollbar stay as they are.
+  // 7. Scrolling. Softens the mouse wheel. Touch, keys and the scrollbar stay as they are.
   // --------------------------------------------------------------------------
   let gliding = false;
   let goal = 0;
@@ -643,7 +718,7 @@
   addEventListener("resize", drift);
 
   // --------------------------------------------------------------------------
-  // 7. Start
+  // 8. Start
   // --------------------------------------------------------------------------
   history.scrollRestoration = "manual";
   addEventListener("popstate", () => {
