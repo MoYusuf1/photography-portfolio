@@ -1,18 +1,12 @@
-/* ==========================================================================
-   Mohamed Yusuf — Minimal Editorial Gallery + Animations + Booking Drawer
-   ========================================================================== */
-
 :root {
-  --color-page-bg: #ffffff;
-  --color-page-text: #000000;
-  --color-footer-bg: #ffffff;
-  --color-hairline: rgba(0, 0, 0, 0.12);
-
-  --font-serif: "Cormorant Garamond", Georgia, serif;
-  --font-sans: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
-
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-io: cubic-bezier(0.77, 0, 0.175, 1);
+  --ink: #0e0e0e; /* the logo's black */
+  --paper: #f7f0e5; /* the logo's cream */
+  --display: "Gloock", "Playfair Display", Georgia, serif;
+  --text: "Instrument Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --ease: cubic-bezier(0.645, 0.045, 0.355, 1);
+  --out: cubic-bezier(0.16, 1, 0.3, 1);
+  --gutter: clamp(18px, 2.1vw, 48px);
+  --size: calc((50vw - 34px) / 2.71); /* the name on phones: "Yusuf" as wide as a column */
 }
 
 *,
@@ -23,26 +17,33 @@
   padding: 0;
 }
 
-[hidden] {
-  display: none !important;
+html {
+  background: var(--ink);
+  -webkit-text-size-adjust: 100%;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(247, 240, 229, 0.35) transparent;
 }
 
-html {
-  background-color: var(--color-page-bg);
-  color: var(--color-page-text);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+/* The page stays put behind a pop-up. --bar is the width its scrollbar had. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+html:has(dialog[open]) body {
+  padding-right: var(--bar, 0px);
 }
 
 body {
-  font-family: var(--font-sans);
-  background-color: var(--color-page-bg);
-  color: var(--color-page-text);
-  overflow-x: hidden;
+  font: 400 16px/1.5 var(--text);
+  color: var(--paper);
+  background: var(--ink);
+  -webkit-font-smoothing: antialiased;
 }
 
-body.modal--open {
-  overflow: hidden;
+/* The outer photo columns run off the sides, without a sideways scroll. */
+main {
+  position: relative;
+  overflow-x: clip;
 }
 
 a {
@@ -51,697 +52,698 @@ a {
 }
 
 button {
+  border: 0;
   background: none;
-  border: none;
   color: inherit;
   font: inherit;
   cursor: pointer;
 }
 
-img {
+svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}
+
+.sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.is-solid {
+  fill: currentColor;
+  stroke: none;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+
+/* Buttons are plain words. A line draws in under them. */
+.plain {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font: 600 16px/1 var(--text);
+}
+
+.plain .icon {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.8;
+}
+
+@media (hover: hover) {
+  .plain:not(:has(span)),
+  .plain span {
+    background: linear-gradient(currentColor, currentColor) 0 calc(50% + 0.75em) / 0 1px no-repeat;
+    transition: background-size 0.45s var(--ease);
+  }
+
+  .plain span {
+    padding-block: 5px;
+    background-position: 0 100%;
+  }
+
+  .plain:hover,
+  .plain:hover span {
+    background-size: 100% 1px;
+  }
+}
+
+/* ---------------------------------------------------------------- First screen */
+/* Small logo on the left. Resume, Instagram and Book on the right, as small icons. */
+.top {
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: calc(var(--gutter) - 6px) calc(var(--gutter) - 9px) 0 var(--gutter);
+}
+
+.top__logo {
+  width: clamp(62px, 5.4vw, 92px);
+  height: auto;
+  aspect-ratio: 773 / 503;
+}
+
+.icons {
+  display: flex;
+  gap: clamp(4px, 0.7vw, 14px);
+}
+
+.icons a {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+}
+
+.icons .icon {
+  width: 28px;
+  height: 28px;
+  transition: transform 0.45s var(--out);
+}
+
+/* The word shows on hover. */
+.icons a::after {
+  content: attr(data-label);
+  position: absolute;
+  top: calc(100% + 2px);
+  font: 500 13px/1.2 var(--text);
+  opacity: 0;
+  transform: translateY(-5px);
+  transition: opacity 0.3s, transform 0.45s var(--out);
+}
+
+.icons a:focus-visible::after {
+  opacity: 1;
+  transform: none;
+}
+
+@media (hover: hover) {
+  .icons a:hover .icon {
+    transform: translateY(-3px);
+  }
+
+  .icons a:hover::after {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* The name sits between the outer photo columns, and the photos rise around it. */
+.name {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  top: max(12svh, 60px);
+  font: 400 min(9.8vw, 21svh) / 1.02 var(--display);
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.name__word,
+.name__cap,
+.name__rest {
+  display: inline-block;
+}
+
+/* ---------------------------------------------------------------- Photos */
+/* Five uneven columns. The outer two run off the sides of the window. */
+.photos {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 130vw;
+  margin-left: -15vw;
+  padding: max(20svh, 76px) 10px 0;
+}
+
+.col {
+  flex: 1 1 0;
+  min-width: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.col:nth-child(even) {
+  margin-top: 22.5vw;
+}
+
+.col:nth-child(3) {
+  margin-top: 9.5vw;
+}
+
+.tile {
+  display: block;
+  width: 100%;
+  aspect-ratio: var(--ratio, 3 / 4);
+  overflow: hidden;
+  background: #1f1f1f;
+  opacity: 0;
+  transform: translateY(44px) scale(0.96);
+  transition: opacity 0.95s var(--delay, 0s) var(--out), transform 1.05s var(--delay, 0s) var(--out);
+}
+
+.tile.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+.tile img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  border-radius: 0;
+  transition: transform 0.65s var(--out);
 }
 
-.container-fluid {
-  width: 100%;
-  padding: 0 10px;
-}
-
-.row {
-  display: flex;
-  flex-wrap: nowrap;
-  justify-content: space-between;
-  align-items: center;
-  margin: 0 -5px;
-}
-
-/* ==========================================================================
-   Custom Floating Cursor Pill (Desktop Gallery Hover)
-   ========================================================================== */
-
-.cursor-pill {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 900;
-  pointer-events: none;
-  padding: 7px 13px;
-  background-color: #000000;
-  color: #ffffff;
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.12em;
-  opacity: 0;
-  transform: translate3d(-100px, -100px, 0) scale(0.75);
-  transition: opacity 0.22s var(--ease-out), transform 0.25s var(--ease-out);
-  will-change: transform, opacity;
-}
-
-.cursor-pill.is-visible {
-  opacity: 1;
-}
-
-@media (hover: none), (max-width: 991px) {
-  .cursor-pill {
-    display: none !important;
-  }
-}
-
-/* ==========================================================================
-   Smooth Scroll Wrapper
-   ========================================================================== */
-
-#smooth-wrapper {
-  width: 100%;
-  will-change: transform;
-}
-
-@media (min-width: 992px) {
-  #smooth-wrapper {
-    position: fixed;
-    top: 0;
-    left: 0;
-  }
-}
-
-/* ==========================================================================
-   Minimal Fixed Navbar
-   ========================================================================== */
-
-.c-navbar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  z-index: 401;
-  padding: 20px 10px 0;
-  pointer-events: none;
-  opacity: 0;
-  transform: translateY(-8px);
-  transition: opacity 0.8s var(--ease-out) 0.25s, transform 0.8s var(--ease-out) 0.25s;
-}
-
-body.is-loaded .c-navbar {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.c-navbar__links-group {
-  padding: 0 5px;
-  display: flex;
-  align-items: center;
-}
-
-.c-navbar__links-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 150%;
-  letter-spacing: 0.01em;
-  pointer-events: auto;
-  white-space: nowrap;
-  transition: transform 0.35s var(--ease-out);
-}
-
-.c-navbar__links-link span {
-  position: relative;
-  display: inline-block;
-}
-
-.c-navbar__links-link span::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 100%;
-  height: 1px;
-  background-color: currentColor;
-  transform: scale3d(0, 1, 1);
-  transform-origin: 100% 50%;
-  transition: transform 0.45s var(--ease-out);
-}
-
-.c-navbar__links-link:hover span::before {
-  transform: scale3d(1, 1, 1);
-  transform-origin: 0% 50%;
-}
-
-/* ==========================================================================
-   Hero Monogram + Name Intro Choreography
-   ========================================================================== */
-
-.c-home {
-  position: relative;
-  width: 100%;
-  background-color: transparent;
-  z-index: 5;
-  padding-top: 1px;
-  padding-bottom: 0;
-}
-
-.c-home__logo-row {
-  position: absolute;
-  top: 16vh;
-  left: 18vw;
-  display: flex;
-  align-items: flex-start;
-  gap: 2.2vw;
-  z-index: 1;
-  pointer-events: none;
-}
-
-.c-home__logo {
-  width: 38vw;
-  max-width: 560px;
-}
-
-.stencil-logo {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.clip-rect--1 {
-  transform: translateX(-105%);
-  transition: transform 1.15s var(--ease-io);
-}
-
-.clip-rect--2 {
-  transform: translateX(105%);
-  transition: transform 1.15s var(--ease-io);
-}
-
-body.is-loaded .clip-rect--1,
-body.is-loaded .clip-rect--2 {
-  transform: translateX(0);
-}
-
-.c-home__tagline {
-  font-size: 24px;
-  font-weight: 400;
-  line-height: 1.2;
-  letter-spacing: 0.01em;
-  padding-top: 0.4vw;
-  opacity: 0;
-  transform: translateY(14px);
-  transition: opacity 0.9s var(--ease-out) 0.42s, transform 0.9s var(--ease-out) 0.42s;
-}
-
-body.is-loaded .c-home__tagline {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.c-home__links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 14px;
-  pointer-events: auto;
-  opacity: 0;
-  transform: translateY(14px);
-  transition: opacity 0.9s var(--ease-out) 0.54s, transform 0.9s var(--ease-out) 0.54s;
-}
-
-body.is-loaded .c-home__links {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.c-home__icon {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 56px;
-  height: 56px;
-  border: 1.5px solid var(--color-page-text);
-  transition: background-color 0.25s ease, color 0.25s ease;
-}
-
-.c-home__icon svg {
-  width: 32px;
-  height: 32px;
-}
-
-.c-home__icon:active {
-  background-color: var(--color-page-text);
-  color: var(--color-page-bg);
-}
-
-.c-home__icon:focus-visible {
-  outline: 2px solid var(--color-page-text);
-  outline-offset: 3px;
-}
-
-.c-home__icon::after {
-  content: attr(data-label);
-  position: absolute;
-  top: calc(100% + 8px);
-  left: -1.5px;
-  color: var(--color-page-text);
-  font-size: 12px;
-  white-space: nowrap;
-  opacity: 0;
-  transition: opacity 0.25s ease;
+.tile:focus-visible {
+  outline-offset: -8px;
+  outline-width: 3px;
 }
 
 @media (hover: hover) {
-  .c-home__icon:hover {
-    background-color: var(--color-page-text);
-    color: var(--color-page-bg);
+  .tile:hover img {
+    transform: scale(1.035);
   }
 }
 
-@media (hover: hover) and (min-width: 992px) {
-  .c-home__icon:hover::after,
-  .c-home__icon:focus-visible::after {
-    opacity: 1;
-  }
-}
-
-/* ==========================================================================
-   Staggered 5-Column Parallax Gallery + Tile Reveal Animations
-   ========================================================================== */
-
-.c-home__parallax {
-  position: relative;
-  margin-top: 30vh;
-  margin-bottom: -110px;
-  overflow: hidden;
-  z-index: 5;
-}
-
-.c-home__parallax-inner {
-  width: 130vw;
-  transform: translate3d(-15vw, 0, 0);
-  will-change: transform;
-}
-
-.c-home__gallery {
+/* ---------------------------------------------------------------- Footer */
+.foot {
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 0 10px;
-}
-
-.c-home__gallery-col {
-  flex: 1 1 0;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  will-change: transform;
-}
-
-.c-home__gallery-col:nth-child(2),
-.c-home__gallery-col:nth-child(4) {
-  margin-top: 22.5vw;
-}
-
-.c-home__gallery-col:nth-child(3) {
-  margin-top: 9.5vw;
-}
-
-.c-home__gallery-media-wrap {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 3 / 4;
-  border-radius: 0;
-  overflow: hidden;
-  cursor: pointer;
-  opacity: 0;
-  transform: translate3d(0, 44px, 0) scale(0.96);
-  transition: opacity 0.95s var(--ease-out), transform 1.05s var(--ease-out);
-  transition-delay: var(--reveal-delay, 0ms);
-}
-
-.c-home__gallery-media-wrap.is-inview {
-  opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1);
-}
-
-.c-home__gallery-media-inner {
-  width: 100%;
-  height: 100%;
-  transition: transform 0.65s var(--ease-out), filter 0.45s ease;
-}
-
-.c-home__gallery-media-wrap:hover .c-home__gallery-media-inner {
-  transform: scale(1.035);
-}
-
-/* ==========================================================================
-   Minimal White Footer (Bold MY + Trademark)
-   ========================================================================== */
-
-.c-footer {
-  position: relative;
-  min-height: 360px;
-  background-color: var(--color-footer-bg);
-  overflow: hidden;
-  z-index: 1;
-  display: flex;
+  justify-content: space-between;
   align-items: flex-end;
-}
-
-.c-footer__container {
-  position: relative;
-  width: 100%;
-}
-
-.footer-fluid {
-  position: relative;
-  z-index: 2;
-  padding: 150px 14px 18px;
-}
-
-.c-footer__footer {
-  align-items: flex-end;
-}
-
-.c-footer__logo {
-  width: clamp(220px, 28vw, 400px);
-  padding: 0 5px;
-}
-
-.c-footer__copyright {
-  padding: 0 5px;
-  text-align: right;
+  gap: 12px;
+  padding: 150px var(--gutter) var(--gutter);
   font-size: 13px;
   font-weight: 500;
 }
 
-/* ==========================================================================
-   Full-Viewport Editorial Photo Lightbox
-   ========================================================================== */
+.foot__logo {
+  width: clamp(220px, 28vw, 400px);
+  height: auto;
+  aspect-ratio: 773 / 503;
+}
 
-.lightbox {
+/* ---------------------------------------------------------------- Pop-ups */
+dialog {
+  border: 0;
+  max-width: none;
+  max-height: none;
+  color: inherit;
+  overscroll-behavior: contain;
+}
+
+dialog:not([open]) {
+  display: none;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 30px;
+  }
+}
+
+@keyframes hold {
+  to {
+    visibility: visible;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Gallery */
+.gallery {
   position: fixed;
   inset: 0;
-  z-index: 1000;
-  background-color: #ffffff;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.4s var(--ease-out);
-}
-
-.lightbox.is-open {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.lightbox__topbar {
-  position: relative;
-  z-index: 4;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 20px 24px 12px;
-}
-
-.lightbox__counter {
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.1em;
-  font-variant-numeric: tabular-nums;
-  color: #111111;
-}
-
-.lightbox__stage {
-  position: relative;
-  flex: 1 1 auto;
-  min-height: 0;
   width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 8px 24px;
-}
-
-.lightbox__viewport {
-  position: relative;
   height: 100%;
-  max-height: 74svh;
-  max-width: 100%;
-  aspect-ratio: 3 / 4;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   overflow: hidden;
-  transform: scale(0.95);
-  opacity: 0;
-  transition: transform 0.55s var(--ease-out), opacity 0.45s var(--ease-out);
+  color: var(--paper);
+  background: none;
+  animation: hold 0.65s both;
 }
 
-.lightbox.is-open .lightbox__viewport {
-  transform: scale(1);
-  opacity: 1;
-}
-
-.lightbox__viewport.is--photo {
-  aspect-ratio: auto;
-  width: auto;
-}
-
-.lightbox__frame {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform 0.38s var(--ease-out), opacity 0.3s var(--ease-out);
-}
-
-.lightbox__frame img {
-  max-width: 100%;
-  max-height: 74svh;
-  width: auto;
-  height: auto;
-  object-fit: contain;
-}
-
-.lightbox__frame.is-exit-left {
-  transform: translate3d(-28px, 0, 0);
-  opacity: 0;
-}
-
-.lightbox__frame.is-exit-right {
-  transform: translate3d(28px, 0, 0);
-  opacity: 0;
-}
-
-.lightbox__frame.is-enter-left {
-  transform: translate3d(28px, 0, 0);
-  opacity: 0;
-  transition: none;
-}
-
-.lightbox__frame.is-enter-right {
-  transform: translate3d(-28px, 0, 0);
-  opacity: 0;
-  transition: none;
-}
-
-/* Invisible left/right click zones (zero visual clutter, keeps native cursor) */
-.lightbox__zone {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 45%;
-  z-index: 3;
-  cursor: pointer;
-}
-
-.lightbox__zone--prev {
-  left: 0;
-}
-
-.lightbox__zone--next {
-  right: 0;
-}
-
-/* Tactile Bottom Progress Scrubber (mobile feel on desktop) */
-.lightbox__rail-wrap {
-  position: relative;
-  z-index: 4;
-  width: 100%;
-  padding: 20px 28px 32px;
-  display: flex;
-  justify-content: center;
-}
-
-.lightbox__rail {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  max-width: 540px;
-}
-
-.lightbox__thumb {
-  position: relative;
-  flex: 1 1 0;
-  height: 36px; /* generous touch & click target */
-  display: flex;
-  align-items: center;
-  background: transparent !important;
-  overflow: visible;
-  cursor: pointer;
-}
-
-.lightbox__thumb::after {
+.gallery::before {
   content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  animation: fade-in 0.5s var(--ease) both;
+}
+
+.gallery::backdrop {
+  background: none;
+}
+
+.gallery.is-closing::before {
+  animation: fade-out 0.55s 0.08s var(--ease) both;
+}
+
+.gallery > :not(.gallery__stage) {
+  z-index: 1;
+  animation: fade-in 0.45s 0.25s both;
+}
+
+.gallery.is-closing > :not(.gallery__stage) {
+  animation: fade-out 0.2s both;
+}
+
+.gallery__count {
+  position: absolute;
+  left: var(--gutter);
+  top: calc(var(--gutter) - 8px);
+  display: flex;
+  gap: 0.14em;
+  font: 400 clamp(34px, 3.2vw, 54px) / 1 var(--display);
+  font-variant-numeric: lining-nums;
+}
+
+/* The slash of the font is a hairline, so draw a stronger one. */
+.gallery__slash {
+  width: 0.065em;
+  height: 1em;
+  margin: 0 0.12em;
+  background: currentColor;
+  color: inherit;
+  text-indent: -99em;
+  overflow: hidden;
+  transform: rotate(16deg);
+}
+
+.gallery > .plain {
+  position: absolute;
+  right: var(--gutter);
+  top: calc(var(--gutter) - 10px);
+}
+
+.gallery__stage {
+  position: absolute;
+  inset: clamp(76px, 7vh, 100px) clamp(100px, 9vw, 190px) 124px;
+  container-type: size;
+  display: grid;
+  place-items: center;
+  touch-action: pinch-zoom;
+}
+
+.gallery__stage img {
+  grid-area: 1 / 1;
+  display: block;
+  width: min(100cqw, 100cqh * var(--ratio));
+  aspect-ratio: var(--ratio);
+  object-fit: cover;
+  background: #1f1e1d;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.gallery__prev,
+.gallery__next {
+  position: absolute;
+  top: calc(50% - 52px);
+  left: calc(var(--gutter) - 12px);
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+}
+
+.gallery__next {
+  left: auto;
+  right: calc(var(--gutter) - 12px);
+}
+
+:is(.gallery__prev, .gallery__next) .icon {
+  width: 34px;
+  height: 34px;
+  stroke-width: 1.3;
+  transition: transform 0.45s var(--out);
+}
+
+.gallery__prev .icon {
+  rotate: 180deg;
+}
+
+@media (hover: hover) {
+  :is(.gallery__prev, .gallery__next):hover .icon {
+    transform: translateX(6px);
+  }
+}
+
+.gallery__strip {
+  position: absolute;
+  left: 50%;
+  bottom: var(--gutter);
+  translate: -50% 0;
+  display: flex;
+  gap: 8px;
+  max-width: min(60vw, 1000px);
+  padding: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.gallery__strip::-webkit-scrollbar {
+  display: none;
+}
+
+.thumb {
+  flex: none;
+  width: 44px;
+  height: 58px;
+  overflow: hidden;
+  background: #1f1e1d;
+  opacity: 0.45;
+  transition: width 0.5s var(--out), opacity 0.3s;
+}
+
+.thumb img {
   display: block;
   width: 100%;
-  height: 3px;
-  background-color: rgba(0, 0, 0, 0.16);
-  transition: background-color 0.25s ease, transform 0.3s var(--ease-out);
-  transform-origin: center;
+  height: 100%;
+  object-fit: cover;
 }
 
-.lightbox__thumb:hover::after {
-  background-color: rgba(0, 0, 0, 0.5);
-  transform: scaleY(1.7);
+.thumb[aria-current="true"] {
+  width: 78px;
+  opacity: 1;
 }
 
-.lightbox__thumb.is--active::after {
-  background-color: #000000;
-  transform: scaleY(2);
+/* Full width at once on opening, so the strip can scroll to the last photo. */
+.is-still .thumb {
+  transition: none;
 }
 
-@media (max-width: 991px) {
-  .lightbox__topbar {
-    padding: 14px 16px 8px;
-  }
-
-  .lightbox__stage {
-    padding: 6px 16px;
-  }
-
-  .lightbox__zone {
-    width: 40%;
-    cursor: pointer;
-  }
-
-  .lightbox__rail-wrap {
-    padding: 10px 14px 18px;
+@media (hover: hover) {
+  .thumb:hover {
+    opacity: 1;
   }
 }
 
-.drawer-close {
-  width: 48px;
-  height: 48px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: transform 0.45s var(--ease-out), background-color 0.2s ease;
+.gallery.is-single :is(.gallery__prev, .gallery__next, .gallery__strip) {
+  display: none;
 }
 
-.drawer-close:hover {
-  transform: rotate(90deg);
-  background-color: rgba(0, 0, 0, 0.05);
+/* Resume: the PDF page on black, at the size of real paper */
+.resume {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: none;
+  color: var(--paper);
 }
 
-/* ==========================================================================
-   Mobile (< 992px)
-   ========================================================================== */
+.resume[open] {
+  display: flex;
+  flex-direction: column;
+}
 
-@media (max-width: 991px) {
-  .c-navbar {
-    padding: 15px 10px 0;
+.resume::backdrop {
+  background: rgba(14, 14, 14, 0.92);
+  animation: fade-in 0.4s both;
+}
+
+.resume.is-closing::backdrop {
+  animation: fade-out 0.45s both;
+}
+
+/* The bar and the page keep the same room for a scrollbar, so their right edges line up. */
+.resume__bar,
+.resume__scroll {
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+}
+
+.resume__bar {
+  display: flex;
+  justify-content: flex-end;
+  overflow: hidden;
+  padding: 8px 0;
+  animation: fade-in 0.4s both;
+}
+
+.resume__bar a {
+  margin-right: max(var(--gutter), (100% - 816px) / 2);
+}
+
+.resume__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  outline: none;
+  scrollbar-color: rgba(247, 240, 229, 0.35) transparent;
+}
+
+.resume__page {
+  display: block;
+  width: min(816px, 100% - 2 * var(--gutter));
+  height: auto;
+  margin: 0 auto 40px;
+  background: #fff;
+  animation: page-in 0.75s var(--out) both;
+}
+
+.resume.is-closing .resume__bar {
+  animation: fade-out 0.3s both;
+}
+
+.resume.is-closing .resume__page {
+  animation: page-out 0.45s var(--ease) both;
+}
+
+@keyframes page-in {
+  from {
+    transform: translateY(100vh);
+  }
+}
+
+@keyframes page-out {
+  to {
+    transform: translateY(100vh);
+  }
+}
+
+/* ---------------------------------------------------------------- Phones and tall windows */
+/* Two columns of photos, not five. The script uses the same rule. */
+@media (max-width: 991px) and (max-aspect-ratio: 1/1) {
+  .name {
+    left: var(--gutter);
+    right: auto;
+    top: 84px;
+    font-size: var(--size);
+    text-align: left;
   }
 
-  .c-home__logo-row {
-    position: relative;
-    top: 0;
-    left: 20px;
-    width: calc(100% - 40px);
-    flex-direction: column;
-    gap: 12px;
-    margin-top: 84px;
+  .name__word {
+    display: block;
+    width: max-content;
   }
 
-  .c-home__ident {
-    order: 1;
-    margin-bottom: 8px;
-  }
-
-  .c-home__tagline {
-    font-size: 18px;
-    padding-top: 0;
-  }
-
-  .c-home__logo {
-    order: 2;
+  /* The right column rises beside "Yusuf". */
+  .photos {
     width: 100%;
+    margin-left: 0;
+    padding-top: calc(84px + 1.02 * var(--size) + 14px);
   }
 
-  .c-home__parallax {
-    margin-top: 24px;
-    margin-bottom: -56px;
+  .col:nth-child(odd) {
+    margin-top: calc(1.02 * var(--size) + 6px);
   }
 
-  .c-home__parallax-inner {
-    width: 100%;
-    transform: none !important;
+  .col:nth-child(even) {
+    margin-top: 0;
   }
 
-  .c-home__gallery-col:nth-child(n + 3) {
-    display: none;
+  .foot {
+    padding-top: 96px;
   }
 
-  .c-home__gallery-col:nth-child(2) {
-    margin-top: 28vw;
-  }
-
-  .c-home__gallery-media-wrap {
-    cursor: pointer;
-  }
-
-  .c-footer {
-    min-height: 260px;
-  }
-
-  .footer-fluid {
-    padding: 96px 12px 16px;
-  }
-
-  .c-footer__footer {
-    flex-direction: row;
-    align-items: flex-end;
-    gap: 12px;
-  }
-
-  .c-footer__logo {
+  .foot__logo {
     width: 44%;
     min-width: 140px;
   }
+}
 
-  .c-footer__copyright {
-    text-align: right;
+@media (max-width: 700px) {
+  .icons .icon {
+    width: 26px;
+    height: 26px;
+  }
+
+  .gallery__stage {
+    inset: 84px 0 116px;
+  }
+
+  .gallery__stage img {
+    width: min(100cqw - 2 * var(--gutter), 100cqh * var(--ratio));
+  }
+
+  .gallery__prev,
+  .gallery__next {
+    top: auto;
+    bottom: 23px;
+    left: 6px;
+    width: 52px;
+  }
+
+  .gallery__next {
+    left: auto;
+    right: 6px;
+  }
+
+  .gallery__strip {
+    bottom: 18px;
+    max-width: calc(100% - 124px);
+  }
+
+  .resume__page {
+    width: calc(100% - 16px);
+    cursor: zoom-in;
+  }
+
+  .resume__page.is-big {
+    width: 816px;
+    max-width: none;
+    margin-inline: 8px;
+    cursor: zoom-out;
   }
 }
 
+/* ---------------------------------------------------------------- Phones held sideways */
+@media (max-height: 520px) {
+  .gallery__strip {
+    display: none;
+  }
+
+  .gallery__stage {
+    inset: 14px 100px;
+  }
+
+  .gallery__prev,
+  .gallery__next {
+    top: calc(50% - 28px);
+    bottom: auto;
+  }
+}
+
+/* ---------------------------------------------------------------- Opening */
+/* The logo's letters become the first letters of the name. */
+.opening {
+  position: fixed;
+  z-index: 5;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: var(--paper);
+  pointer-events: none;
+}
+
+.name__cap[data-flying] {
+  visibility: hidden;
+}
+
+/* Room for the parts of letters that stick out, so the fade does not cut them. */
+.name__rest[data-flying] {
+  margin-block: -0.2em;
+  margin-right: -0.25em;
+  padding-block: 0.2em;
+  padding-right: 0.25em;
+}
+
+.js.is-open .top__logo {
+  animation: rise 0.9s 0.7s var(--out) both;
+}
+
+.js.is-open .icons a {
+  animation: rise 0.9s 0.8s var(--out) both;
+}
+
+.js.is-open .icons a:nth-child(2) {
+  animation-delay: 0.88s;
+}
+
+.js.is-open .icons a:nth-child(3) {
+  animation-delay: 0.96s;
+}
+
+.js:not(.is-open) :is(.top, .name) {
+  visibility: hidden;
+  animation: hold 0s 4s forwards; /* still shows if the script fails */
+}
+
+/* ---------------------------------------------------------------- Less motion */
 @media (prefers-reduced-motion: reduce) {
-  .clip-rect--1,
-  .clip-rect--2,
-  .c-home__tagline,
-  .c-home__links,
-  .c-navbar,
-  .c-home__gallery-media-wrap {
-    transition-duration: 0.01ms !important;
-    opacity: 1 !important;
-    transform: none !important;
+  *,
+  *::before,
+  *::after,
+  ::backdrop {
+    animation-duration: 0.01s !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01s !important;
+    transition-delay: 0s !important;
   }
 }

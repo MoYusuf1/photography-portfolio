@@ -1,74 +1,256 @@
 (() => {
   const config = window.PORTFOLIO_CONFIG;
-  if (!config) return;
-
-  const isDesktop = () => window.innerWidth >= 992;
-  const lerp = (a, b, t) => a + (b - a) * t;
-
-  const body = document.body;
-  const smoothWrapper = document.getElementById("smooth-wrapper");
-  const navBookLink = document.getElementById("nav-book-link");
-  const heroTagline = document.getElementById("hero-tagline");
-  const heroGallery = document.getElementById("hero-gallery");
-  const footerCopyright = document.getElementById("footer-copyright");
-  const cursorPill = document.getElementById("cursor-pill");
-  const cursorLabel = cursorPill.querySelector(".cursor-pill__label");
-
-  const lightbox = document.getElementById("lightbox");
-  const lightboxStage = document.getElementById("lightbox-stage");
-  const lightboxClose = document.getElementById("lightbox-close");
-  const lightboxCounter = document.getElementById("lightbox-counter");
-  const lightboxFrame = document.getElementById("lightbox-frame");
-  const lightboxViewport = lightboxFrame.parentElement;
-  const lightboxPrev = document.getElementById("lightbox-prev");
-  const lightboxNext = document.getElementById("lightbox-next");
-  const lightboxRail = document.getElementById("lightbox-rail");
-
-  const flatTiles = [];
-  let currentIdx = 0;
-
-  let scrollTarget = 0;
-  let scrollCurrent = 0;
-
-  let mouseX = -100;
-  let mouseY = -100;
-  let cursorX = -100;
-  let cursorY = -100;
+  const $ = (id) => document.getElementById(id);
+  const all = (selector, from = document) => [...from.querySelectorAll(selector)];
+  const root = document.documentElement;
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  const narrow = matchMedia("(max-width: 991px) and (max-aspect-ratio: 1/1)"); // two columns, not five
+  const EASE = "cubic-bezier(0.645, 0.045, 0.355, 1)";
+  const OUT = "cubic-bezier(0.16, 1, 0.3, 1)";
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+  const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
 
   // --------------------------------------------------------------------------
-  // 1. Hydrate Minimal Copy & Direct Appointment Link
+  // 1. Details from config.js
   // --------------------------------------------------------------------------
   document.title = config.pageTitle;
-  heroTagline.textContent = config.name;
-  footerCopyright.textContent = config.copyright;
-  if (navBookLink && config.booking && config.booking.appointmentUrl) {
-    navBookLink.href = config.booking.appointmentUrl;
+  all("[data-book]").forEach((a) => (a.href = config.booking.appointmentUrl));
+  all("[data-copyright]").forEach((p) => (p.textContent = config.copyright));
+
+  // --------------------------------------------------------------------------
+  // 2. Opening: the logo's M and Y fly out to become the first letters of the name
+  // --------------------------------------------------------------------------
+  const LOGO = { x: 240, y: 398, w: 773, h: 503 };
+  // Each letter twice, point for point: as cut in the logo, and as drawn in the font (1000 units to the em).
+  // Mixing the two lists closes the gap in the M and grows the arm of the Y.
+  const LETTERS = {
+    M: {
+      logo: "M248 398L396 398L527 639L655 398L799 398L799 400C778 402.5 762.2 410 751.6 422.1C741 434.2 735.5 451 735 472L735 609C709 579 680 551 649 526L649 445L488 756L332 466L332 704C333 736 339.5 760.8 352 778.2C364.5 795.8 383 806 408 809L408 811L240 811L240 809C265 806 283 795.8 294.9 778.2C306.8 760.8 312.5 736 313 704L313 472C312.5 451 307 434.2 296.2 422.1C285.5 410 269.5 402.5 248 400ZM650 666C657.5 675.3 665.5 684.5 673.1 694C690.8 716 706 739.3 706 768C706 774.8 706 781.7 706 788.5C706 795.3 706 802.2 706 809L706 811L586 811L586 809C600.3 807.3 612.2 803.1 621.8 796.2C631.1 789.5 638.2 780.4 642.9 768.7C647.6 757 650 742.8 650 726Z",
+      font: "M-4 -750L236 -750L480 -185L724 -750L911 -750L911 -740C889.7 -740 871.7 -733.7 857 -721C842.3 -708.3 835.7 -691 837 -669L868.8 -300C816.8 -320 764.7 -340 712.7 -360L689 -627L411 14L131 -628L84 -102C81.3 -75.3 89 -53.7 107 -37C125 -20.3 147 -11.3 173 -10L173 0L-27 0L-27 -10C-1.7 -11.3 19.7 -20.7 37 -38C54.3 -55.3 64.3 -77 67 -103L117 -656C104.3 -682 88.5 -702.5 69.5 -717.5C50.5 -732.5 26 -740 -4 -740ZM709.2 -400C761.2 -380 813.3 -360 865.3 -340C872.9 -252.3 880.4 -164.7 888 -77C891.3 -54.3 902.2 -37.3 920.5 -26C938.8 -14.7 957 -9 975 -9L975 0L665 0L665 -9C676.3 -9 688 -11.7 700 -17C712 -22.3 721.8 -30 729.5 -40C737.2 -50 740 -61.7 738 -75Z"
+    },
+    Y: {
+      logo: "M622 519C623.4 519.9 624.7 520.9 626.1 521.8C638.2 530.4 649.9 539.4 661.3 548.9C675.1 560.5 688.4 572.7 701.1 585.6C734.6 619.7 764.3 658.5 791 702L888 545C898 528 903 509.2 899.8 494.1C896.5 479 885 467.5 862 465L862 463L1013 463L1013 465C990 468.5 971.2 478 954.8 492.2C938.2 506.5 924 525.5 910 548L804 718L804 822C804.5 845 810.5 863.2 821.5 876.2C832.1 888.7 847.2 896.4 866.6 898.7C867.4 898.8 868.2 898.9 869 899L869 901L653 901L653 899C653.8 898.9 654.6 898.8 655.4 898.7C674.3 896.4 689.2 888.7 699.6 876.2C710.5 863.2 716.5 845 717 822L717 768C717 734.2 696.3 697.9 660.9 654.3C652.8 644.3 643.8 633.8 634.2 623C623.2 610.7 611.4 597.8 598.8 584.2C596.5 581.8 594.3 579.4 592 577Z",
+      font: "M312 -750C312 -746.7 312 -743.3 312 -740C275.3 -740 252.8 -729.5 244.5 -708.5C236.2 -687.5 242.3 -662.7 263 -634C306.3 -575.3 349.7 -516.7 393 -458L514 -621C539.3 -655.7 549 -684.2 543 -706.5C537 -728.8 514 -740 474 -740L474 -750L664 -750L664 -740C641.3 -738.7 621.2 -728.7 603.5 -710C585.8 -691.3 565.7 -667 543 -637L403 -448L403 -90C403 -66.7 410.3 -47.5 425 -32.5C439.7 -17.5 458.3 -10 481 -10C481.7 -10 482.3 -10 483 -10L484 0L175 0L176 -10C176.7 -10 177.3 -10 178 -10C202 -10 221.3 -17.3 236 -32C250.7 -46.7 258 -66 258 -90L258 -430C188 -520.7 118 -611.3 48 -702C39.3 -713.3 29.2 -722.5 17.5 -729.5C5.8 -736.5 -8.7 -740 -26 -740C-26.3 -743.3 -26.7 -746.7 -27 -750Z"
+    }
+  };
+  const isNumber = (part) => !Number.isNaN(+part);
+
+  // Splits each word into its first letter and the rest. Splitting loses the font's own
+  // spacing between the two, so that is measured first and put back.
+  function splitName() {
+    const name = $("name");
+    name.textContent = config.name;
+    const text = name.firstChild;
+    const size = parseFloat(getComputedStyle(name).fontSize);
+    const left = (i) => {
+      const range = document.createRange();
+      range.setStart(text, i);
+      range.setEnd(text, i + 1);
+      return range.getBoundingClientRect().left;
+    };
+    let start = 0;
+    const words = config.name.split(" ").map((word) => {
+      const step = word.length > 1 ? left(start + 1) - left(start) : 0;
+      start += word.length + 1;
+      const el = document.createElement("span");
+      el.className = "name__word";
+      el.innerHTML = '<span class="name__cap"></span><span class="name__rest"></span>';
+      el.children[0].textContent = word[0];
+      el.children[1].textContent = word.slice(1);
+      return { el, step };
+    });
+    name.setAttribute("aria-label", config.name);
+    name.replaceChildren(...words.flatMap(({ el }, i) => (i ? [" ", el] : [el])));
+    words.forEach(({ el, step }) => {
+      const [cap, rest] = el.children;
+      if (step) rest.style.marginLeft = `${(step - cap.getBoundingClientRect().width) / size}em`;
+    });
+    return words.map(({ el }) => el);
+  }
+
+  // Where the font starts drawing a letter: its left edge and the line it stands on.
+  function penOf(cap) {
+    const mark = document.createElement("i");
+    mark.style.display = "inline-block";
+    cap.append(mark);
+    const y = mark.getBoundingClientRect().bottom;
+    mark.remove();
+    return { x: cap.getBoundingClientRect().left, y, scale: parseFloat(getComputedStyle(cap).fontSize) / 1000 };
+  }
+
+  // One letter that can be drawn anywhere between its logo shape and its font shape.
+  function makeFlyer(char, layer) {
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("class", "flyer");
+    layer.append(path);
+    const [logo, font] = ["logo", "font"].map((kind) => {
+      const parts = LETTERS[char][kind].match(/[A-Z]|-?[\d.]+/g);
+      const numbers = parts.filter(isNumber).map(Number);
+      const range = (list) => [Math.min(...list), Math.max(...list)];
+      const [left, right] = range(numbers.filter((_, i) => i % 2 === 0));
+      const [top, bottom] = range(numbers.filter((_, i) => i % 2));
+      const middle = { x: (left + right) / 2, y: (top + bottom) / 2, h: bottom - top };
+      // The shape alone, around its own middle and one unit high.
+      const shape = numbers.map((n, i) => (n - (i % 2 ? middle.y : middle.x)) / middle.h);
+      return { parts, shape, middle };
+    });
+    return {
+      path,
+      // Where the shape stands on the screen, for a place { x, y, scale }.
+      logoAt: (at) => ({ x: at.x + logo.middle.x * at.scale, y: at.y + logo.middle.y * at.scale, h: logo.middle.h * at.scale }),
+      fontAt: (at) => ({ x: at.x + font.middle.x * at.scale, y: at.y + font.middle.y * at.scale, h: font.middle.h * at.scale }),
+      draw(change, { x, y, h }) {
+        let i = 0;
+        const d = logo.parts.map((part) => {
+          if (!isNumber(part)) return part;
+          const n = mix(logo.shape[i], font.shape[i], change) * h + (i % 2 ? y : x);
+          i += 1;
+          return n.toFixed(2);
+        });
+        path.setAttribute("d", d.join(" "));
+      }
+    };
+  }
+
+  const mix = (from, to, t) => from + (to - from) * t;
+  const part = (t, from, to) => clamp((t - from) / (to - from), 0, 1); // the stretch from..to of a timeline, as 0..1
+  // Starts gently and settles slowly.
+  const glide = (t) => {
+    const k = 1 - (1 - t) ** 1.45;
+    return k * k * k * (k * (k * 6 - 15) + 10);
+  };
+  const settle = (t) => 1 - (1 - t) ** 3;
+
+  let lift;
+  const lifted = new Promise((done) => (lift = done)); // when the rest of the page may appear
+
+  async function opening() {
+    const load = document.fonts.load("100px Gloock", config.name).then((faces) => faces.length > 0);
+    const fonts = Promise.race([load.catch(() => false), wait(2500)]);
+    const plain = calm.matches || location.hash || scrollY > 10 || document.hidden;
+    if (plain) {
+      await fonts;
+      splitName();
+      root.classList.add("is-open");
+      lift();
+      return;
+    }
+
+    const layer = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    layer.setAttribute("class", "opening");
+    layer.setAttribute("aria-hidden", "true");
+    document.body.append(layer);
+    const flyers = ["M", "Y"].map((char) => makeFlyer(char, layer));
+
+    let over = false;
+    const finish = () => {
+      if (over) return;
+      over = true;
+      removeEventListener("resize", finish);
+      removeEventListener("scroll", finish);
+      root.classList.add("is-open");
+      lift();
+      all(".name__cap, .name__rest").forEach((el) => el.removeAttribute("data-flying"));
+      all(".name__rest").forEach((el) => (el.style.transform = el.style.maskImage = ""));
+      layer.remove();
+    };
+    // Draws every frame until the time is up. A few slow frames delay the motion instead of making it
+    // jump, but never by more than 300 ms in all.
+    let spare = 300;
+    const play = (duration, draw) =>
+      new Promise((done) => {
+        let time = 0;
+        let last;
+        const step = (now) => {
+          if (over) return done();
+          const gap = now - (last ?? now);
+          const delay = Math.min(spare, Math.max(0, gap - 34));
+          spare -= delay;
+          time = Math.min(duration, time + gap - delay);
+          last = now;
+          draw(time);
+          if (time < duration) requestAnimationFrame(step);
+          else done();
+        };
+        requestAnimationFrame(step);
+      });
+
+    try {
+      // The two halves of the logo slide together.
+      const width = Math.min(innerWidth * 0.5, innerHeight * 0.62, 460);
+      const scale = width / LOGO.w;
+      const at = { x: (innerWidth - width) / 2 - LOGO.x * scale, y: (innerHeight - LOGO.h * scale) / 2 - LOGO.y * scale, scale };
+      const starts = flyers.map((flyer) => flyer.logoAt(at));
+      const together = play(720, (time) =>
+        flyers.forEach((flyer, i) => {
+          const t = time / 720;
+          const away = (1 - settle(t)) * width * (i ? 0.3 : -0.3);
+          flyer.path.style.opacity = Math.min(1, t * 2.2);
+          flyer.draw(0, { ...starts[i], x: starts[i].x + away });
+        })
+      );
+      const [ready] = await Promise.all([fonts, together]);
+      const words = splitName();
+      const known = words.length === 2 && words.every((word, i) => word.children[0].textContent === "MY"[i]);
+      if (!ready || !known) return;
+
+      // Then each half turns into its letter on the way up, and the rest of the word unrolls behind it.
+      addEventListener("resize", finish);
+      addEventListener("scroll", finish);
+      const pens = words.map((word) => penOf(word.children[0]));
+      const stacked = pens[1].y - pens[0].y > 1; // the name is in two lines
+      const letters = words.map((word, i) => {
+        const [cap, rest] = word.children;
+        const pen = pens[i];
+        cap.dataset.flying = rest.dataset.flying = "";
+        const box = rest.getBoundingClientRect();
+        rest.style.transformOrigin = `${pen.x - box.left}px ${pen.y - box.top}px`;
+        return { flyer: flyers[i], rest, pen, start: starts[i], end: flyers[i].fontAt(pen), late: stacked ? i * 130 : 0 }; // on two lines, the Y waits for the M to clear
+      });
+      const draw = (time) =>
+        letters.forEach(({ flyer, rest, pen, start, end, late }) => {
+          const move = glide(part(time, late, late + 1250));
+          const change = glide(part(time, late, late + 1100));
+          const spot = { x: mix(start.x, end.x, move), y: mix(start.y, end.y, move), h: mix(start.h, end.h, move) };
+          flyer.draw(change, spot);
+          // The rest of the word stays attached to its letter.
+          const size = spot.h / end.h;
+          const dx = spot.x - (end.x - pen.x) * size - pen.x;
+          const dy = spot.y - (end.y - pen.y) * size - pen.y;
+          rest.style.transform = `translate(${dx}px, ${dy}px) scale(${size})`;
+          const shown = settle(part(time, late + 640, late + 1900));
+          const edge = shown * 135;
+          rest.style.maskImage = `linear-gradient(90deg, #000 ${edge - 35}%, transparent ${edge}%)`;
+        });
+      draw(0);
+      root.classList.add("is-open");
+      setTimeout(lift, 850);
+      await play(1900 + letters[1].late, draw);
+    } finally {
+      finish();
+    }
   }
 
   // --------------------------------------------------------------------------
-  // 2. Viewport Entrance Observer
-  // --------------------------------------------------------------------------
-  const revealObserver = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("is-inview");
-          revealObserver.unobserve(entry.target);
-        }
-      });
-    },
-    { threshold: 0.08, rootMargin: "0px 0px 80px 0px" }
-  );
-
-  // --------------------------------------------------------------------------
-  // 3. Build Staggered Gallery (photos.json, or placeholder squares when empty)
+  // 3. Photos (photos.json) in uneven columns, or empty frames until there are some
   // --------------------------------------------------------------------------
   const PHOTO_PATH = /^assets\/photos\/[\w-]+\.jpg$/;
-  // Desktop fills from the middle out, because the outer columns run off-screen.
-  const DESKTOP_FILL = [2, 1, 3, 0, 4];
-  const MOBILE_FILL = [0, 1];
+  // Greys of the empty frames. One list per column.
+  const GREYS = [
+    ["#262626", "#a3a3a3", "#d9d9d9", "#737373"],
+    ["#d4d4d4", "#404040", "#8c8c8c", "#e5e5e5"],
+    ["#525252", "#dcdcdc", "#2e2e2e", "#b8b8b8"],
+    ["#c9c9c9", "#262626", "#999999", "#404040"],
+    ["#1f1f1f", "#cfcfcf", "#808080", "#e3e3e3"]
+  ];
+  // Wide windows fill from the middle out, because the outer columns run off the sides.
+  const WIDE_FILL = [2, 1, 3, 0, 4];
+  const NARROW_FILL = [0, 1];
+  // How far each column drifts between the top and the end of the page, in pixels on a 1440 wide window.
+  const DRIFT = [100, -120, 190, -80, 120];
+  const wall = $("photos");
   let photos = [];
-  let builtFor = "";
+  let tiles = []; // one per photo
 
   async function loadPhotos() {
     try {
@@ -83,274 +265,398 @@
     }
   }
 
-  function photoColumns() {
-    const fill = isDesktop() ? DESKTOP_FILL : MOBILE_FILL;
-    const columns = fill.map(() => []);
-    photos.forEach((photo, i) => columns[fill[i % fill.length]].push(photo));
-    // Keep the first row whole until there are enough photos to fill it.
-    columns.forEach((col, i) => {
-      if (!col.length) col.push({ ...config.galleryColumns[i][0], isFiller: true });
+  function makeTile(photo, i) {
+    const tile = document.createElement("button");
+    tile.type = "button";
+    tile.className = "tile";
+    tile.style.setProperty("--ratio", photo.w / photo.h);
+    tile.setAttribute("aria-label", `Open photo ${i + 1}`);
+    const img = new Image();
+    img.decoding = "async";
+    img.loading = i < 5 ? "eager" : "lazy";
+    img.alt = photo.alt;
+    img.src = photo.src;
+    tile.append(img);
+    tile.addEventListener("click", () => visit(`#photo-${i + 1}`));
+    return tile;
+  }
+
+  // Until there are photos, plain grey frames take their place, four to a column.
+  function useEmptyFrames() {
+    const fill = narrow.matches ? NARROW_FILL : WIDE_FILL;
+    photos = Array.from({ length: fill.length * 4 }, (_, i) => {
+      const grey = GREYS[fill[i % fill.length]][Math.floor(i / fill.length)];
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="2000"><rect width="100%" height="100%" fill="${grey}"/></svg>`;
+      return { src: `data:image/svg+xml,${encodeURIComponent(svg)}`, w: 3, h: 4, alt: `Empty frame ${i + 1}` };
     });
-    return columns;
+    usePhotos();
   }
 
-  function buildTile(tile, colIdx, tileIdx) {
-    const wrap = document.createElement("div");
-    wrap.className = "c-home__gallery-media-wrap";
-    wrap.style.setProperty("--reveal-delay", `${Math.min((colIdx + tileIdx) * 65, 340)}ms`);
-
-    const inner = document.createElement("div");
-    inner.className = "c-home__gallery-media-inner";
-    inner.style.backgroundColor = tile.color || "#d4d4d4";
-
-    if (tile.src) {
-      wrap.style.aspectRatio = `${tile.w} / ${tile.h}`;
-      const img = document.createElement("img");
-      img.src = tile.src;
-      img.alt = tile.alt;
-      img.loading = tileIdx === 0 ? "eager" : "lazy";
-      inner.appendChild(img);
-    }
-
-    wrap.appendChild(inner);
-    if (tile.isFiller) {
-      wrap.style.cursor = "default";
-    } else {
-      wrap.addEventListener("click", () => openLightbox(flatTiles.indexOf(tile)));
-      wrap.addEventListener("mouseenter", () => {
-        cursorLabel.textContent = "VIEW";
-        cursorPill.classList.add("is-visible");
-      });
-      wrap.addEventListener("mouseleave", () => cursorPill.classList.remove("is-visible"));
-    }
-    revealObserver.observe(wrap);
-    return wrap;
+  function usePhotos() {
+    tiles = photos.map(makeTile);
+    buildStrip();
+    buildWall();
   }
 
-  function buildGallery() {
-    const layout = photos.length ? (isDesktop() ? "desktop" : "mobile") : "placeholder";
-    if (layout === builtFor) return;
-    builtFor = layout;
-
-    const columns = photos.length ? photoColumns() : config.galleryColumns;
-    flatTiles.splice(0, flatTiles.length, ...(photos.length ? photos : columns.flat()));
-    revealObserver.disconnect();
-    heroGallery.replaceChildren(
-      ...columns.map((colTiles, colIdx) => {
-        const colEl = document.createElement("div");
-        colEl.className = "c-home__gallery-col";
-        colEl.dataset.col = String(colIdx + 1);
-        colEl.append(...colTiles.map((tile, tileIdx) => buildTile(tile, colIdx, tileIdx)));
-        return colEl;
+  function buildWall() {
+    const fill = narrow.matches ? NARROW_FILL : WIDE_FILL;
+    const columns = fill.map(() => []);
+    tiles.forEach((tile, i) => columns[fill[i % fill.length]].push(tile));
+    // With only a few photos, one dark frame keeps the first row whole.
+    columns.forEach((column) => {
+      if (column.length) return;
+      column.push(document.createElement("div"));
+      column[0].className = "tile";
+    });
+    wall.replaceChildren(
+      ...columns.map((column, x) => {
+        const el = document.createElement("div");
+        el.className = "col";
+        column.forEach((tile, y) => {
+          tile.style.setProperty("--delay", `${Math.min((x + y) * 65, 340)}ms`);
+          if (!tile.classList.contains("is-in")) lifted.then(() => seen.observe(tile));
+        });
+        el.append(...column);
+        return el;
       })
     );
-    syncScrollHeight();
+    drift();
+  }
+
+  const seen = new IntersectionObserver(
+    (entries) =>
+      entries.forEach(({ isIntersecting, target }) => {
+        if (!isIntersecting) return;
+        seen.unobserve(target);
+        target.classList.add("is-in");
+      }),
+    { rootMargin: "0px 0px 60px" }
+  );
+
+  function drift() {
+    const still = narrow.matches || calm.matches;
+    const done = clamp(scrollY / Math.max(1, root.scrollHeight - innerHeight), 0, 1) * Math.min(1, innerWidth / 1440);
+    [...wall.children].forEach((column, i) => {
+      column.style.transform = still ? "" : `translateY(${(DRIFT[i] * done).toFixed(1)}px)`;
+    });
   }
 
   // --------------------------------------------------------------------------
-  // 4. Silky Inertia Smooth Scroll + Parallax + Cursor Loop
+  // 4. Pop-ups. Each has an address (#resume, #photo-3), so Back closes it
+  //    and a link to it works.
   // --------------------------------------------------------------------------
-  function syncScrollHeight() {
-    if (isDesktop()) {
-      body.style.height = `${smoothWrapper.offsetHeight}px`;
+  const resume = $("resume");
+  const gallery = $("gallery");
+  const page = $("resume-page");
+  const pageArea = $("resume-scroll");
+  const popups = [resume, gallery];
+  let goingBack = false;
+
+  function visit(hash) {
+    history.pushState({ popup: true }, "", hash);
+    route();
+  }
+
+  function leave() {
+    if (goingBack) return;
+    if (history.state?.popup) {
+      goingBack = true;
+      history.back();
     } else {
-      body.style.height = "";
-      smoothWrapper.style.transform = "";
+      history.replaceState(null, "", location.pathname + location.search);
+      route();
     }
   }
 
-  function animateLoop() {
-    if (isDesktop()) {
-      scrollTarget = window.scrollY;
-      scrollCurrent = lerp(scrollCurrent, scrollTarget, 0.075);
-      if (Math.abs(scrollTarget - scrollCurrent) < 0.05) scrollCurrent = scrollTarget;
-      smoothWrapper.style.transform = `translate3d(0, ${-scrollCurrent.toFixed(2)}px, 0)`;
-
-      const cols = heroGallery.querySelectorAll(".c-home__gallery-col");
-      const speeds = [0.045, -0.055, 0.085, -0.035, 0.055];
-      cols.forEach((col, i) => {
-        col.style.transform = `translate3d(0, ${(scrollCurrent * (speeds[i] || 0)).toFixed(2)}px, 0)`;
-      });
-
-      cursorX = lerp(cursorX, mouseX, 0.18);
-      cursorY = lerp(cursorY, mouseY, 0.18);
-      const scale = cursorPill.classList.contains("is-visible") ? 1 : 0.75;
-      cursorPill.style.transform = `translate3d(${(cursorX + 14).toFixed(1)}px, ${(cursorY - 14).toFixed(1)}px, 0) scale(${scale})`;
+  function route() {
+    const number = Number(location.hash.match(/^#photo-(\d+)$/)?.[1]);
+    const wanted = location.hash === "#resume" ? resume : photos[number - 1] && gallery;
+    popups.forEach((popup) => popup !== wanted && hide(popup));
+    if (!wanted) return;
+    gliding = false;
+    const fresh = !wanted.open || wanted.classList.contains("is-closing");
+    wanted.classList.remove("is-closing");
+    if (!popups.some((p) => p.open)) root.style.setProperty("--bar", `${innerWidth - root.clientWidth}px`);
+    if (!wanted.open) wanted.showModal();
+    if (wanted === gallery) showPhoto(number - 1, fresh);
+    if (wanted === resume && fresh) {
+      page.classList.remove("is-big");
+      pageArea.scrollTo(0, 0);
     }
-
-    requestAnimationFrame(animateLoop);
   }
 
-  window.addEventListener(
-    "mousemove",
-    (e) => {
-      mouseX = e.clientX;
-      mouseY = e.clientY;
-    },
-    { passive: true }
-  );
+  async function hide(popup) {
+    if (!popup.open || popup.classList.contains("is-closing")) return;
+    popup.classList.add("is-closing");
+    if (popup === gallery) shrinkPhoto();
+    if (!calm.matches) {
+      const running = popup.getAnimations({ subtree: true }).map((a) => a.finished);
+      await Promise.race([Promise.allSettled(running), wait(900)]);
+    }
+    if (!popup.classList.contains("is-closing")) return; // opened again meanwhile
+    popup.close();
+    popup.classList.remove("is-closing");
+    if (popup === gallery && usedKeys) tiles[current].focus({ preventScroll: true });
+  }
 
-  // --------------------------------------------------------------------------
-  // 5. Magnetic Micro-Interaction
-  // --------------------------------------------------------------------------
-  document.querySelectorAll(".js-magnetic").forEach((el) => {
-    el.addEventListener("mousemove", (e) => {
-      if (!isDesktop()) return;
-      const rect = el.getBoundingClientRect();
-      const dx = (e.clientX - (rect.left + rect.width / 2)) * 0.16;
-      const dy = (e.clientY - (rect.top + rect.height / 2)) * 0.22;
-      el.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+  popups.forEach((popup) => {
+    popup.addEventListener("cancel", (e) => {
+      e.preventDefault();
+      leave();
     });
-    el.addEventListener("mouseleave", () => {
-      el.style.transform = "";
+    // Browsers may close a pop-up themselves, for example on a second Escape.
+    popup.addEventListener("close", () => {
+      const own = popup === gallery ? /^#photo-/ : /^#resume$/;
+      if (!popup.classList.contains("is-closing") && own.test(location.hash)) leave();
     });
   });
 
-  // --------------------------------------------------------------------------
-  // 6. Full-Viewport Editorial Lightbox + Tactile Bottom Scrubber + Swipe
-  // --------------------------------------------------------------------------
-  let isAnimatingFrame = false;
-  let touchStartX = 0;
+  document.addEventListener("click", (e) => {
+    const link = e.target.closest?.("[data-open], [data-close]");
+    // Pressed beside the resume page, but not on its scrollbar.
+    if (e.target === resume || e.target.matches?.(".resume__bar") || (e.target === pageArea && e.clientX < pageArea.clientWidth)) leave();
+    if (!link || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    if (link.dataset.open) visit(`#${link.dataset.open}`);
+    else leave();
+  });
 
-  function buildLightboxRail() {
-    lightboxRail.innerHTML = "";
-    flatTiles.forEach((tile, idx) => {
-      const bar = document.createElement("button");
-      bar.type = "button";
-      bar.className = "lightbox__thumb";
-      bar.setAttribute("aria-label", `Frame ${idx + 1}`);
-      bar.addEventListener("click", () => {
-        if (idx === currentIdx) return;
-        goToLightboxIndex(idx, idx > currentIdx ? 1 : -1);
+  // On phones, a tap zooms the resume in to reading size at that spot, and out again.
+  page.addEventListener("click", (e) => {
+    if (innerWidth > 700) return;
+    const at = page.getBoundingClientRect();
+    const x = (e.clientX - at.left) / at.width;
+    const y = (e.clientY - at.top) / at.height;
+    page.classList.toggle("is-big");
+    const now = page.getBoundingClientRect();
+    pageArea.scrollBy({ left: now.left + x * now.width - e.clientX, top: now.top + y * now.height - e.clientY, behavior: "instant" });
+  });
+
+  // --------------------------------------------------------------------------
+  // 5. Gallery
+  // --------------------------------------------------------------------------
+  const stage = $("gallery-stage");
+  const strip = $("gallery-strip");
+  let current = 0;
+  let usedKeys = false;
+
+  function buildStrip() {
+    strip.replaceChildren(
+      ...photos.map((photo, i) => {
+        const thumb = document.createElement("button");
+        thumb.type = "button";
+        thumb.className = "thumb";
+        thumb.setAttribute("aria-label", `Photo ${i + 1}`);
+        thumb.addEventListener("click", () => goTo(i));
+        const img = new Image();
+        img.loading = "lazy"; // loads once it shows in the row, so a phone never gets them all at once
+        img.alt = "";
+        img.src = photo.src;
+        thumb.append(img);
+        return thumb;
+      })
+    );
+    gallery.classList.toggle("is-single", photos.length < 2);
+  }
+
+  function goTo(i) {
+    const next = (i + photos.length) % photos.length;
+    if (next === current) return;
+    history.replaceState(history.state, "", `#photo-${next + 1}`);
+    showPhoto(next, false, i > current ? 1 : -1);
+  }
+
+  function showPhoto(i, fresh, direction = i > current ? 1 : -1) {
+    const photo = photos[i];
+    const old = [...stage.children];
+    if (!fresh && i === current && old.length) return;
+    current = i;
+
+    const img = new Image();
+    img.alt = photo.alt;
+    img.draggable = false;
+    img.style.setProperty("--ratio", photo.w / photo.h);
+    img.src = photo.src;
+    stage.append(img);
+    const leaving = fresh ? null : old.pop();
+    old.forEach((el) => el.remove());
+
+    if (fresh) usedKeys = false;
+    if (fresh) growPhoto(img);
+    else if (calm.matches) leaving?.remove();
+    else {
+      img.animate(
+        [
+          { clipPath: direction > 0 ? "inset(0 0 0 100%)" : "inset(0 100% 0 0)", transform: `translateX(${direction * 14}%)` },
+          { clipPath: "inset(0)", transform: "none" }
+        ],
+        { duration: 800, easing: EASE }
+      );
+      leaving
+        ?.animate(
+          [{ transform: leaving.style.transform || "none" }, { transform: `translateX(${direction * -22}%)`, opacity: 0 }],
+          { duration: 700, easing: EASE, fill: "forwards" }
+        )
+        .finished.then(() => leaving.remove(), () => {});
+    }
+
+    const now = $("gallery-now");
+    now.textContent = i + 1;
+    $("gallery-all").textContent = photos.length;
+    $("gallery-said").textContent = `Photo ${i + 1} of ${photos.length}`;
+    if (!fresh && !calm.matches) {
+      now.animate([{ opacity: 0, transform: `translateY(${direction * 45}%)` }, { opacity: 1, transform: "none" }], {
+        duration: 600,
+        easing: OUT
       });
-      lightboxRail.appendChild(bar);
+    }
+
+    strip.classList.toggle("is-still", fresh);
+    [...strip.children].forEach((thumb, n) => {
+      thumb.toggleAttribute("aria-current", false);
+      if (n === i) thumb.setAttribute("aria-current", "true");
+    });
+    // Small photos sit 52px apart, and the current one is 78px wide.
+    strip.scrollTo({
+      left: strip.firstChild.offsetLeft + i * 52 + 39 - strip.clientWidth / 2,
+      behavior: fresh || calm.matches ? "instant" : "smooth"
     });
   }
 
-  function paintLightboxFrame() {
-    const tile = flatTiles[currentIdx];
-    if (!tile) return;
-    lightboxCounter.textContent = `${String(currentIdx + 1).padStart(2, "0")} / ${String(flatTiles.length).padStart(2, "0")}`;
-    lightboxFrame.innerHTML = "";
-    lightboxViewport.classList.toggle("is--photo", Boolean(tile.src));
+  // The photo grows out of its place on the page, and goes back there on close.
+  function pathTo(i, img) {
+    const from = tiles[i].getBoundingClientRect();
+    const to = img.getBoundingClientRect();
+    const dx = from.left + from.width / 2 - (to.left + to.width / 2);
+    const dy = from.top + from.height / 2 - (to.top + to.height / 2);
+    return `translate(${dx}px, ${dy}px) scale(${from.width / to.width})`;
+  }
 
-    if (tile.src) {
-      lightboxFrame.style.backgroundColor = "transparent";
-      const img = document.createElement("img");
-      img.src = tile.src;
-      img.alt = tile.alt;
-      lightboxFrame.appendChild(img);
-    } else {
-      lightboxFrame.style.backgroundColor = tile.color || "#d4d4d4";
+  function bringIntoView(i) {
+    const box = tiles[i].getBoundingClientRect();
+    tiles[i].classList.add("is-in");
+    if (box.bottom > 80 && box.top < innerHeight - 80) return;
+    scrollTo({ top: scrollY + box.top + box.height / 2 - innerHeight / 2, behavior: "instant" });
+    drift();
+  }
+
+  function growPhoto(img) {
+    if (calm.matches) return;
+    bringIntoView(current);
+    img.animate([{ transform: pathTo(current, img) }, { transform: "none" }], { duration: 750, easing: EASE });
+  }
+
+  function shrinkPhoto() {
+    const img = stage.lastElementChild;
+    bringIntoView(current);
+    if (calm.matches || !img) return;
+    const dragged = img.style.transform;
+    img.style.transform = "";
+    img.animate([{ transform: dragged || "none" }, { transform: pathTo(current, img) }], {
+      duration: 620,
+      easing: EASE,
+      fill: "forwards"
+    });
+  }
+
+  $("gallery-prev").addEventListener("click", () => goTo(current - 1));
+  $("gallery-next").addEventListener("click", () => goTo(current + 1));
+  gallery.addEventListener("keydown", (e) => {
+    usedKeys = true;
+    const move = { ArrowLeft: current - 1, ArrowRight: current + 1, Home: 0, End: photos.length - 1 }[e.key];
+    if (move === undefined) return;
+    e.preventDefault();
+    goTo(move);
+  });
+
+  // Swipe sideways for the next photo, down to close. Pinch still zooms.
+  let drag = null;
+  stage.addEventListener("pointerdown", (e) => {
+    if (!e.isPrimary || e.button || (window.visualViewport?.scale ?? 1) > 1.02) return;
+    drag = { x: e.clientX, y: e.clientY, img: stage.lastElementChild, axis: "" };
+  });
+  stage.addEventListener("pointermove", (e) => {
+    if (!drag || !e.isPrimary) return;
+    const dx = e.clientX - drag.x;
+    const dy = e.clientY - drag.y;
+    if (!drag.axis) {
+      if (Math.hypot(dx, dy) < 8) return;
+      drag.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+      stage.setPointerCapture(e.pointerId);
     }
-
-    const bars = Array.from(lightboxRail.querySelectorAll(".lightbox__thumb"));
-    bars.forEach((el, i) => el.classList.toggle("is--active", i === currentIdx));
-  }
-
-  function goToLightboxIndex(targetIdx, direction = 1) {
-    if (isAnimatingFrame) return;
-    isAnimatingFrame = true;
-
-    const exitClass = direction >= 0 ? "is-exit-left" : "is-exit-right";
-    const enterClass = direction >= 0 ? "is-enter-left" : "is-enter-right";
-
-    lightboxFrame.classList.add(exitClass);
-    setTimeout(() => {
-      currentIdx = (targetIdx + flatTiles.length) % flatTiles.length;
-      paintLightboxFrame();
-      lightboxFrame.classList.remove(exitClass);
-      lightboxFrame.classList.add(enterClass);
-
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          lightboxFrame.classList.remove(enterClass);
-          setTimeout(() => {
-            isAnimatingFrame = false;
-          }, 260);
-        });
-      });
-    }, 170);
-  }
-
-  function openLightbox(idx) {
-    cursorPill.classList.remove("is-visible");
-    if (!lightboxRail.children.length) buildLightboxRail();
-    currentIdx = idx;
-    paintLightboxFrame();
-    lightbox.classList.add("is-open");
-    lightbox.setAttribute("aria-hidden", "false");
-    body.classList.add("modal--open");
-  }
-
-  function closeLightbox() {
-    cursorPill.classList.remove("is-visible");
-    lightbox.classList.remove("is-open");
-    lightbox.setAttribute("aria-hidden", "true");
-    body.classList.remove("modal--open");
-  }
-
-  function stepLightbox(delta) {
-    goToLightboxIndex(currentIdx + delta, delta);
-  }
-
-  lightboxPrev.addEventListener("mouseenter", () => {
-    cursorLabel.textContent = "PREV";
-    cursorPill.classList.add("is-visible");
+    const down = Math.max(0, dy);
+    drag.img.style.transform =
+      drag.axis === "x" ? `translateX(${dx}px)` : `translateY(${down}px) scale(${1 - Math.min(down, 500) / 1400})`;
   });
-  lightboxPrev.addEventListener("mouseleave", () => cursorPill.classList.remove("is-visible"));
-
-  lightboxNext.addEventListener("mouseenter", () => {
-    cursorLabel.textContent = "NEXT";
-    cursorPill.classList.add("is-visible");
-  });
-  lightboxNext.addEventListener("mouseleave", () => cursorPill.classList.remove("is-visible"));
-
-  lightboxStage.addEventListener(
-    "touchstart",
-    (e) => {
-      touchStartX = e.changedTouches[0].clientX;
-    },
-    { passive: true }
-  );
-  lightboxStage.addEventListener(
-    "touchend",
-    (e) => {
-      const dx = e.changedTouches[0].clientX - touchStartX;
-      if (Math.abs(dx) > 45) stepLightbox(dx < 0 ? 1 : -1);
-    },
-    { passive: true }
-  );
+  const drop = (e) => {
+    if (!drag || !e.isPrimary) return;
+    const { x, y, img, axis } = drag;
+    drag = null;
+    const dx = e.clientX - x;
+    if (e.type === "pointerup" && axis === "x" && Math.abs(dx) > 60 && photos.length > 1) return goTo(current + (dx < 0 ? 1 : -1));
+    if (e.type === "pointerup" && axis === "y" && e.clientY - y > 90) return leave();
+    if (e.type === "pointerup" && !axis && e.target === stage) return leave(); // pressed beside the photo
+    if (img.style.transform) {
+      img.animate([{ transform: img.style.transform }, { transform: "none" }], { duration: 450, easing: OUT });
+      img.style.transform = "";
+    }
+  };
+  stage.addEventListener("pointerup", drop);
+  stage.addEventListener("pointercancel", drop);
 
   // --------------------------------------------------------------------------
-  // 7. Events & Boot
+  // 6. Scrolling. Softens the mouse wheel. Touch, keys and the scrollbar stay as they are.
   // --------------------------------------------------------------------------
-  lightboxClose.addEventListener("click", closeLightbox);
-  lightboxPrev.addEventListener("click", () => stepLightbox(-1));
-  lightboxNext.addEventListener("click", () => stepLightbox(1));
+  let gliding = false;
+  let goal = 0;
 
-  window.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && lightbox.classList.contains("is-open")) {
-      closeLightbox();
-    } else if (lightbox.classList.contains("is-open")) {
-      if (e.key === "ArrowRight") stepLightbox(1);
-      else if (e.key === "ArrowLeft") stepLightbox(-1);
-    }
+  function glideTo(y) {
+    goal = clamp(y, 0, root.scrollHeight - innerHeight);
+    if (gliding) return;
+    gliding = true;
+    let at = scrollY;
+    let set = scrollY;
+    let last = performance.now();
+    requestAnimationFrame(function step(now) {
+      if (!gliding || Math.abs(scrollY - set) > 3) return void (gliding = false); // something else scrolled
+      at += (goal - at) * (1 - Math.exp(-Math.max(0, now - last) / 120));
+      last = now;
+      if (Math.abs(goal - at) < 0.6) at = goal;
+      scrollTo({ top: at, behavior: "instant" });
+      set = scrollY;
+      if (at === goal) gliding = false;
+      else requestAnimationFrame(step);
+    });
+  }
+
+  addEventListener(
+    "wheel",
+    (e) => {
+      if (calm.matches || e.ctrlKey || e.shiftKey || !e.deltaY || popups.some((p) => p.open)) return;
+      e.preventDefault();
+      const unit = [1, 32, innerHeight][e.deltaMode];
+      glideTo((gliding ? goal : scrollY) + e.deltaY * unit);
+    },
+    { passive: false }
+  );
+  addEventListener("scroll", drift, { passive: true });
+  addEventListener("resize", drift);
+
+  // --------------------------------------------------------------------------
+  // 7. Start
+  // --------------------------------------------------------------------------
+  history.scrollRestoration = "manual";
+  addEventListener("popstate", () => {
+    goingBack = false;
+    route();
   });
 
-  window.addEventListener("resize", () => {
-    buildGallery();
-    syncScrollHeight();
-  });
-
-  // Boot
+  opening();
   loadPhotos().then((list) => {
     photos = list;
-    buildGallery();
-  });
-  syncScrollHeight();
-  requestAnimationFrame(() => {
-    body.classList.add("is-loaded");
-    animateLoop();
+    if (list.length) usePhotos();
+    else useEmptyFrames();
+    narrow.addEventListener("change", () => (list.length || gallery.open ? buildWall() : useEmptyFrames()));
+    route();
   });
 })();

@@ -1,9 +1,10 @@
 :root {
-  --ink: #000000;
-  --soft: #6b6b6b;
-  --hairline: rgba(0, 0, 0, 0.12);
-  --serif: "Cormorant Garamond", Georgia, serif;
-  --sans: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --paper: #f7f0e5;
+  --ink: #0e0e0e;
+  --soft: #665f56;
+  --hairline: rgba(14, 14, 14, 0.2);
+  --display: "Gloock", "Playfair Display", Georgia, serif;
+  --text: "Instrument Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
 }
 
 *,
@@ -22,9 +23,9 @@ body {
   max-width: 1200px;
   margin: 0 auto;
   padding: 40px 24px 120px;
-  font: 14px/1.5 var(--sans);
+  font: 14px/1.5 var(--text);
   color: var(--ink);
-  background: #ffffff;
+  background: var(--paper);
 }
 
 a {
@@ -41,7 +42,7 @@ button {
 }
 
 button:disabled {
-  color: #a3a3a3;
+  color: #a59d91;
   cursor: default;
 }
 
@@ -51,15 +52,16 @@ button:disabled {
 }
 
 .primary {
-  padding: 0 22px;
+  padding: 0 24px;
+  border-radius: 999px;
   background: var(--ink);
-  color: #ffffff;
-  font-weight: 500;
+  color: var(--paper);
+  font-weight: 600;
 }
 
 .primary:disabled {
-  background: #d4d4d4;
-  color: #6b6b6b;
+  background: #ddd4c6;
+  color: var(--soft);
 }
 
 .head {
@@ -70,7 +72,7 @@ button:disabled {
 }
 
 .head h1 {
-  font: 400 44px/1 var(--serif);
+  font: 400 44px/1 var(--display);
 }
 
 .head__links {
@@ -93,10 +95,11 @@ button:disabled {
 .signin input[type="password"] {
   width: 100%;
   height: 48px;
-  padding: 0 12px;
+  padding: 0 20px;
   border: 1px solid var(--ink);
-  border-radius: 0;
-  font: 16px var(--sans);
+  border-radius: 999px;
+  background: none;
+  font: 16px var(--text);
 }
 
 .check {
@@ -130,12 +133,13 @@ button:disabled {
   min-height: 130px;
   padding: 20px;
   border: 1px dashed var(--ink);
+  border-radius: 28px;
   text-align: center;
   cursor: pointer;
 }
 
 .drop.is-over {
-  background: #f2f2f2;
+  background: #ede3d4;
 }
 
 .drop:focus-within {
@@ -180,7 +184,7 @@ button:disabled {
 .tile__photo {
   position: relative;
   aspect-ratio: 1;
-  background: #f2f2f2;
+  background: #ede3d4;
   cursor: grab;
 }
 
@@ -193,11 +197,13 @@ button:disabled {
 
 .tile__tag {
   position: absolute;
-  left: 0;
-  top: 0;
-  padding: 3px 8px;
-  background: #ffffff;
+  left: 8px;
+  top: 8px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--paper);
   font-size: 12px;
+  font-weight: 600;
 }
 
 .tile__actions {
@@ -221,7 +227,7 @@ button:disabled {
   gap: 16px;
   padding: 12px max(24px, calc((100vw - 1152px) / 2));
   border-top: 1px solid var(--hairline);
-  background: #ffffff;
+  background: var(--paper);
 }
 
 .bar__actions {

@@ -4,129 +4,92 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Mohamed Yusuf</title>
+  <meta name="theme-color" content="#0e0e0e" />
   <meta name="description" content="Mohamed Yusuf — Minneapolis." />
   <meta property="og:title" content="Mohamed Yusuf" />
   <meta property="og:description" content="Minneapolis" />
   <meta property="og:type" content="website" />
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  <script>document.documentElement.classList.add("js");</script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;1,400&family=Inter:wght@400;500&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Gloock&family=Instrument+Sans:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <!-- Custom Minimal Cursor Ring (desktop pointer devices) -->
-  <div class="cursor-pill" id="cursor-pill" aria-hidden="true">
-    <span class="cursor-pill__label">VIEW</span>
-  </div>
+  <!-- Logo and icons, reused across the page -->
+  <svg class="sprite" aria-hidden="true">
+    <symbol id="logo-m" viewBox="240 398 559 413">
+      <path d="M248 398H396L527 639L655 398H799V400C757 405 736 430 735 472V609C709 579 680 551 649 526V445L488 756L332 466V704C334 768 358 803 408 809V811H240V809C290 803 312 768 313 704V472C312 430 291 405 248 400Z" />
+      <path d="M650 666C675 697 706 727 706 768V811H586V809C628 804 650 777 650 726Z" />
+    </symbol>
+    <symbol id="logo-y" viewBox="592 463 421 438">
+      <path d="M622 519C690 566 745 627 791 702L888 545C908 511 908 470 862 465V463H1013V465C967 472 938 503 910 548L804 718V822C805 868 828 895 869 899V901H653V899C693 895 716 868 717 822V768C717 716 668 658 592 577Z" />
+    </symbol>
+    <symbol id="logo" viewBox="240 398 773 503">
+      <use href="#logo-m" x="240" y="398" width="559" height="413" />
+      <use href="#logo-y" x="592" y="463" width="421" height="438" />
+    </symbol>
+    <symbol id="i-resume" viewBox="0 0 24 24"><path d="M6 2.75h8.2L18.5 7v14.25H6z" /><path d="M14 2.9v4.3h4.3M9.2 12h6M9.2 15.4h6" /></symbol>
+    <symbol id="i-instagram" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4.2" /><circle class="is-solid" cx="17.1" cy="6.9" r="1.1" /></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16.5" rx="2" /><path d="M3 9.6h18M8 2.6v3.8M16 2.6v3.8" /><rect class="is-solid" x="13.4" y="13.2" width="4" height="4" rx="0.6" /></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M4 12h16M13.5 5.5 20 12l-6.5 6.5" /></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v16M5.5 13.5 12 20l6.5-6.5" /></symbol>
+  </svg>
 
-  <!-- Minimal Fixed Navbar -->
-  <nav class="c-navbar" aria-label="Primary navigation">
-    <div class="container-fluid">
-      <div class="row">
-        <div class="c-navbar__links-group c-navbar__group--left">
-          <a href="#top" class="c-navbar__links-link js-magnetic"><span>Minneapolis</span></a>
-        </div>
-      </div>
-    </div>
-  </nav>
-
-  <!-- Smooth Inertia Scroll Container -->
-  <div id="smooth-wrapper">
-    <main id="main-content">
-      <div class="c-home" id="top">
-        <!-- Monumental MY Monogram + Name -->
-        <div class="c-home__logo-row">
-          <div class="c-home__logo" aria-label="Mohamed Yusuf">
-            <svg class="stencil-logo" viewBox="0 0 543 216" fill="currentColor" aria-hidden="true">
-              <defs>
-                <clipPath id="hero-clip-1">
-                  <rect class="clip-rect clip-rect--1" x="0" y="0" width="543" height="110" />
-                </clipPath>
-                <clipPath id="hero-clip-2">
-                  <rect class="clip-rect clip-rect--2" x="0" y="107" width="543" height="110" />
-                </clipPath>
-              </defs>
-              <g clip-path="url(#hero-clip-1)">
-                <polygon points="0,216 0,0 56,0 132,144 208,0 264,0 264,216 214,216 214,88 150,208 114,208 50,88 50,216" />
-                <polygon points="310,0 368,0 426,106 484,0 542,0 452,150 452,216 400,216 400,150" />
-              </g>
-              <g clip-path="url(#hero-clip-2)">
-                <polygon points="0,216 0,0 56,0 132,144 208,0 264,0 264,216 214,216 214,88 150,208 114,208 50,88 50,216" />
-                <polygon points="310,0 368,0 426,106 484,0 542,0 452,150 452,216 400,216 400,150" />
-              </g>
-            </svg>
-          </div>
-          <div class="c-home__ident">
-            <p class="c-home__tagline" id="hero-tagline">Mohamed Yusuf</p>
-            <div class="c-home__links">
-              <a href="./resume/" class="c-home__icon" aria-label="Resume" data-label="Resume">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 2.5h9l4.5 4.5v14.5h-13.5z" /><path d="M14 2.5V7.5h5M8.8 12h6.6M8.8 15h6.6M8.8 18h3.6" /></svg>
-              </a>
-              <a href="https://www.instagram.com/myusuf.studio/" target="_blank" rel="noopener noreferrer" class="c-home__icon" aria-label="Instagram @myusuf.studio" data-label="@myusuf.studio">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.75" y="2.75" width="18.5" height="18.5" rx="5.25" /><circle cx="12" cy="12" r="4.4" /><circle cx="17.3" cy="6.7" r="1.05" fill="currentColor" stroke="none" /></svg>
-              </a>
-              <a href="https://calendar.app.google/1jQS7v5RrvbX7D3cA" target="_blank" rel="noopener noreferrer" class="c-home__icon" id="nav-book-link" aria-label="Book a time" data-label="Book">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.75" y="4.25" width="18.5" height="17" rx="2" /><path d="M2.75 9.5h18.5M7.75 2.25v4M16.25 2.25v4" /><rect x="13.2" y="13.2" width="4.4" height="4.4" rx="0.6" fill="currentColor" stroke="none" /></svg>
-              </a>
-            </div>
-          </div>
-        </div>
-
-        <!-- Staggered 5-Column Parallax Gallery -->
-        <div class="c-home__parallax">
-          <div class="c-home__parallax-inner" id="parallax-inner">
-            <section class="c-home__gallery" id="hero-gallery" aria-label="Gallery"></section>
-          </div>
-        </div>
-      </div>
-
-      <!-- Minimal White Footer (MY + Trademark only) -->
-      <footer class="c-footer" id="footer">
-        <div class="c-footer__container" id="footer-inner">
-          <div class="container-fluid footer-fluid">
-            <div class="row c-footer__footer">
-              <div class="c-footer__logo">
-                <svg class="stencil-logo" viewBox="0 0 543 216" fill="currentColor" aria-hidden="true">
-                  <polygon points="0,216 0,0 56,0 132,144 208,0 264,0 264,216 214,216 214,88 150,208 114,208 50,88 50,216" />
-                  <polygon points="310,0 368,0 426,106 484,0 542,0 452,150 452,216 400,216 400,150" />
-                </svg>
-              </div>
-              <div class="c-footer__copyright" id="footer-copyright">© 2026 Mohamed Yusuf</div>
-            </div>
-          </div>
-        </div>
-      </footer>
-    </main>
-  </div>
-
-  <!-- Full-Viewport Editorial Photo Lightbox -->
-  <div class="lightbox" id="lightbox" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Image viewer">
-    <div class="lightbox__topbar">
-      <span class="lightbox__counter" id="lightbox-counter">01 / 20</span>
-      <button type="button" class="drawer-close" id="lightbox-close" aria-label="Close">
-        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-          <path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="1.8" />
-        </svg>
-      </button>
+  <main id="top">
+    <div class="top">
+      <svg class="top__logo" aria-hidden="true"><use href="#logo" /></svg>
+      <nav class="icons" aria-label="Resume, Instagram and booking">
+        <a href="./resume/Mohamed-Yusuf-Resume.pdf" data-open="resume" aria-label="Resume" data-label="Resume">
+          <svg class="icon" aria-hidden="true"><use href="#i-resume" /></svg>
+        </a>
+        <a href="https://www.instagram.com/myusuf.studio/" target="_blank" rel="noopener noreferrer" aria-label="Instagram, @myusuf.studio" data-label="Instagram">
+          <svg class="icon" aria-hidden="true"><use href="#i-instagram" /></svg>
+        </a>
+        <a href="https://calendar.app.google/1jQS7v5RrvbX7D3cA" target="_blank" rel="noopener noreferrer" data-book aria-label="Book a time" data-label="Book">
+          <svg class="icon" aria-hidden="true"><use href="#i-book" /></svg>
+        </a>
+      </nav>
     </div>
 
-    <div class="lightbox__stage" id="lightbox-stage">
-      <button type="button" class="lightbox__zone lightbox__zone--prev" id="lightbox-prev" aria-label="Previous photo"></button>
+    <h1 class="name" id="name">Mohamed Yusuf</h1>
 
-      <div class="lightbox__viewport">
-        <div class="lightbox__frame" id="lightbox-frame"></div>
-      </div>
+    <!-- Filled from photos.json. Empty frames stand in until there are photos. -->
+    <section class="photos" id="photos" aria-label="Photos"></section>
+  </main>
 
-      <button type="button" class="lightbox__zone lightbox__zone--next" id="lightbox-next" aria-label="Next photo"></button>
+  <footer class="foot">
+    <svg class="foot__logo" aria-hidden="true"><use href="#logo" /></svg>
+    <p data-copyright>© 2026 Mohamed Yusuf</p>
+  </footer>
+
+  <!-- Gallery: opens when a photo is pressed -->
+  <dialog class="gallery" id="gallery" aria-label="Gallery">
+    <p class="sr" id="gallery-said" aria-live="polite"></p>
+    <p class="gallery__count" aria-hidden="true"><span id="gallery-now">1</span><span class="gallery__slash">/</span><span id="gallery-all">1</span></p>
+    <button type="button" class="plain" data-close autofocus>Close</button>
+    <div class="gallery__stage" id="gallery-stage"></div>
+    <button type="button" class="gallery__prev" id="gallery-prev" aria-label="Previous photo"><svg class="icon"><use href="#i-next" /></svg></button>
+    <button type="button" class="gallery__next" id="gallery-next" aria-label="Next photo"><svg class="icon"><use href="#i-next" /></svg></button>
+    <div class="gallery__strip" id="gallery-strip"></div>
+  </dialog>
+
+  <!-- Resume: a picture of the PDF page. After changing the PDF, make the picture again:
+       pdftocairo -svg Mohamed-Yusuf-Resume.pdf Mohamed-Yusuf-Resume.svg -->
+  <dialog class="resume" id="resume" aria-label="Resume">
+    <div class="resume__bar">
+      <a class="plain" href="./resume/Mohamed-Yusuf-Resume.pdf" download><span>Download PDF</span><svg class="icon" aria-hidden="true"><use href="#i-down" /></svg></a>
     </div>
-
-    <div class="lightbox__rail-wrap">
-      <div class="lightbox__rail" id="lightbox-rail" aria-label="Thumbnails"></div>
+    <!-- Press beside the page, Esc or Back to close. This button is for screen readers only. -->
+    <button type="button" class="sr" tabindex="-1" data-close>Close resume</button>
+    <div class="resume__scroll" id="resume-scroll" tabindex="-1" autofocus>
+      <img class="resume__page" id="resume-page" src="./resume/Mohamed-Yusuf-Resume.svg" width="816" height="1056" loading="lazy" alt="Resume of Mohamed Yusuf, photographer in Minneapolis. The PDF has the same text." />
     </div>
-  </div>
+  </dialog>
 
   <script src="./config.js"></script>
   <script src="./script.js"></script>
