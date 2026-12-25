@@ -5,9 +5,10 @@
   const API = `https://api.github.com/repos/${OWNER}/${REPO}`;
   const RAW = `https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/`;
   const PHOTO_PATH = /^assets\/photos\/[\w-]+\.jpg$/;
-  const MAX_EDGE = 2048;
-  const JPEG_QUALITY = 0.86;
+  const JPEG_QUALITY = 0.96;
   const KEY_NAME = "photo-site-key";
+  const VAULT_PATH = "admin/vault.json";
+  const PBKDF2_ITERS = 300000;
 
   const $ = (id) => document.getElementById(id);
   const signin = $("signin");
@@ -18,6 +19,7 @@
   const replaceFile = $("replace-file");
 
   let key = "";
+  let vault = null; // encrypted GitHub key fetched from admin/vault.json
   let savedText = "[]"; // photos.json exactly as it was when this page loaded it
   let saved = []; // photos on the site now
   let items = []; // photos as edited here; new ones carry a blob
@@ -82,6 +84,78 @@
     return list.filter((p) => p && PHOTO_PATH.test(p.src) && p.w > 0 && p.h > 0).map(({ src, w, h }) => ({ src, w, h }));
   }
 
+  // ------------------------------------------------------------------ crypto vault
+  const b64Encode = (bytes) => btoa(String.fromCharCode(...bytes));
+  const b64Decode = (str) => Uint8Array.from(atob(str), (c) => c.charCodeAt(0));
+
+  async function deriveAesKey(password, salt, iterations = PBKDF2_ITERS) {
+    const base = await crypto.subtle.importKey(
+      "raw",
+      new TextEncoder().encode(password),
+      "PBKDF2",
+      false,
+      ["deriveKey"]
+    );
+    return crypto.subtle.deriveKey(
+      { name: "PBKDF2", salt, iterations, hash: "SHA-256" },
+      base,
+      { name: "AES-GCM", length: 256 },
+      false,
+      ["encrypt", "decrypt"]
+    );
+  }
+
+  async function encryptToken(token, password) {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const aes = await deriveAesKey(password, salt, PBKDF2_ITERS);
+    const ct = new Uint8Array(
+      await crypto.subtle.encrypt({ name: "AES-GCM", iv }, aes, new TextEncoder().encode(token))
+    );
+    return { v: 1, iter: PBKDF2_ITERS, salt: b64Encode(salt), iv: b64Encode(iv), ct: b64Encode(ct) };
+  }
+
+  async function decryptToken(vaultObj, password) {
+    const aes = await deriveAesKey(password, b64Decode(vaultObj.salt), vaultObj.iter || PBKDF2_ITERS);
+    const plain = await crypto.subtle.decrypt(
+      { name: "AES-GCM", iv: b64Decode(vaultObj.iv) },
+      aes,
+      b64Decode(vaultObj.ct)
+    );
+    return new TextDecoder().decode(plain);
+  }
+
+  async function fetchVault() {
+    try {
+      const res = await fetch(`./vault.json?t=${Date.now()}`, { cache: "no-store" });
+      if (!res.ok) return null;
+      const data = await res.json();
+      return data && data.ct && data.salt && data.iv ? data : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function saveVaultToRepo(vaultObj) {
+    const content = btoa(`${JSON.stringify(vaultObj, null, 2)}\n`);
+    let sha;
+    try {
+      const existing = await api(`/contents/${VAULT_PATH}?ref=${BRANCH}`);
+      sha = existing.sha;
+    } catch (err) {
+      if (err.code !== 404) throw err;
+    }
+    await api(`/contents/${VAULT_PATH}`, {
+      method: "PUT",
+      body: {
+        message: "Configure encrypted admin password vault",
+        content,
+        branch: BRANCH,
+        ...(sha ? { sha } : {})
+      }
+    });
+  }
+
   // ------------------------------------------------------------------ sign in
   const storedKey = () => localStorage.getItem(KEY_NAME) || sessionStorage.getItem(KEY_NAME) || "";
 
@@ -95,6 +169,15 @@
     editor.hidden = true;
     $("sign-out").hidden = true;
     signin.hidden = false;
+    const isSetup = !vault;
+    $("setup-key-wrap").hidden = !isSetup;
+    $("setup-help").hidden = !isSetup;
+    $("key").required = isSetup;
+    $("signin-intro").textContent = isSetup
+      ? "One-time setup: paste your GitHub key and pick a password. After this, you only need your password."
+      : "Enter your password to add or change photos.";
+    $("pass-label").textContent = isSetup ? "Choose a password" : "Password";
+    $("signin-submit").textContent = isSetup ? "Save password & continue" : "Continue";
   }
 
   async function open() {
@@ -114,13 +197,34 @@
 
   signin.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const field = $("key");
-    key = field.value.trim();
-    say("Checking your key…");
+    const passField = $("pass");
+    const keyField = $("key");
+    const password = passField.value;
+
     try {
-      await open();
+      if (vault) {
+        say("Checking password…");
+        try {
+          key = await decryptToken(vault, password);
+        } catch {
+          throw new Error("Wrong password. Try again.");
+        }
+        await open();
+      } else {
+        if (password.length < 8) {
+          throw new Error("Use a password with at least 8 characters.");
+        }
+        key = keyField.value.trim();
+        say("Checking your key & saving password…");
+        await open();
+        const encrypted = await encryptToken(key, password);
+        await saveVaultToRepo(encrypted);
+        vault = encrypted;
+      }
+
       ($("remember").checked ? localStorage : sessionStorage).setItem(KEY_NAME, key);
-      field.value = "";
+      passField.value = "";
+      keyField.value = "";
       say("");
     } catch (err) {
       key = "";
@@ -151,12 +255,11 @@
     });
   }
 
-  // Redrawing makes a new file, so camera details and location are left behind.
+  // Redrawing at full native resolution strips camera EXIF/GPS without shrinking detail.
   async function prepare(file) {
     const { img, url } = await loadImage(file);
-    const scale = Math.min(1, MAX_EDGE / Math.max(img.naturalWidth, img.naturalHeight));
-    const w = Math.max(1, Math.round(img.naturalWidth * scale));
-    const h = Math.max(1, Math.round(img.naturalHeight * scale));
+    const w = Math.max(1, img.naturalWidth);
+    const h = Math.max(1, img.naturalHeight);
     const canvas = document.createElement("canvas");
     canvas.width = w;
     canvas.height = h;
@@ -411,17 +514,20 @@
   });
 
   // ------------------------------------------------------------------ start
-  key = storedKey();
-  if (!key) {
-    showSignin();
-  } else {
-    say("Opening your photos…");
-    open()
-      .then(() => say(""))
-      .catch((err) => {
-        if (err.code === 401) forgetKey();
-        showSignin();
-        say(err.message, true);
-      });
-  }
+  (async () => {
+    vault = await fetchVault();
+    key = storedKey();
+    if (!key) {
+      showSignin();
+    } else {
+      say("Opening your photos…");
+      open()
+        .then(() => say(""))
+        .catch((err) => {
+          if (err.code === 401) forgetKey();
+          showSignin();
+          say(err.message, true);
+        });
+    }
+  })();
 })();

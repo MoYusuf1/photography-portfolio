@@ -7,7 +7,7 @@
   <meta name="referrer" content="no-referrer" />
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src blob: https://raw.githubusercontent.com; connect-src https://api.github.com; form-action 'none'; base-uri 'none'"
+    content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src blob: https://raw.githubusercontent.com; connect-src 'self' https://api.github.com; form-action 'none'; base-uri 'none'"
   />
   <title>Photos</title>
   <link
@@ -26,14 +26,22 @@
   </header>
 
   <form class="signin" id="signin" hidden>
-    <p>Paste your site key to add or change photos.</p>
+    <p id="signin-intro">Enter your password to add or change photos.</p>
     <input type="text" name="username" value="photo-site" autocomplete="username" readonly hidden />
-    <label for="key">Site key</label>
-    <input type="password" id="key" name="password" autocomplete="current-password" spellcheck="false" required />
+
+    <div id="setup-key-wrap" hidden>
+      <label for="key">One-time GitHub key</label>
+      <input type="password" id="key" autocomplete="off" spellcheck="false" />
+    </div>
+
+    <label for="pass" id="pass-label">Password</label>
+    <input type="password" id="pass" name="password" autocomplete="current-password" spellcheck="false" required />
+
     <label class="check"><input type="checkbox" id="remember" /> Keep me signed in on this device</label>
-    <button type="submit" class="primary">Continue</button>
-    <details>
-      <summary>I need a key</summary>
+    <button type="submit" class="primary" id="signin-submit">Continue</button>
+
+    <details id="setup-help" hidden>
+      <summary>How to get your one-time key</summary>
       <ol>
         <li>
           <a
@@ -44,7 +52,7 @@
           >. Most of it is filled in.
         </li>
         <li>Under Repository access, pick <b>Only select repositories</b>, then choose <b>photography-portfolio</b>.</li>
-        <li>Press <b>Generate token</b>, copy it, and paste it above.</li>
+        <li>Press <b>Generate token</b>, paste it above, choose your password, and press Continue. Your key is encrypted with your password so you only ever type your password after this.</li>
       </ol>
     </details>
   </form>
@@ -53,7 +61,7 @@
     <label class="drop" id="drop">
       <input type="file" id="files" accept="image/*" multiple />
       <span>Drop photos here, or tap to choose</span>
-      <small>They are shrunk for the web and their location is removed before they upload.</small>
+      <small>Uploaded at full resolution with location metadata removed.</small>
     </label>
     <p class="empty" id="empty">No photos yet. Your site shows empty frames until you add some.</p>
     <ol class="grid" id="grid"></ol>
