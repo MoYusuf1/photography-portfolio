@@ -1,0 +1,1083 @@
+/* The page has twelve columns with 8 px between them, and 8 px at each side.
+   --at: where a column starts, for example calc(var(--at) * 7) for the eighth. */
+:root {
+  --ink: #000;
+  --soft: #757575;
+  --paper: #fff;
+  --gap: 8px;
+  --side: 8px;
+  --column: calc((100vw - 2 * var(--side) - 11 * var(--gap)) / 12);
+  --at: calc(var(--column) + var(--gap));
+  --text: clamp(11px, 0.78vw, 15px);
+  --out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease: cubic-bezier(0.645, 0.045, 0.355, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  font: 500 var(--text)/1.25 -apple-system, BlinkMacSystemFont, var(--inter), "Helvetica Neue", Arial, sans-serif;
+  letter-spacing: -0.01em;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  overflow-x: clip;
+  scrollbar-width: none; /* the number on the right shows how far you are */
+}
+
+html::-webkit-scrollbar {
+  display: none;
+}
+
+html:has(.cv, .panel) {
+  overflow: hidden;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+a,
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+b {
+  font-weight: inherit;
+}
+
+ul {
+  list-style: none;
+}
+
+img {
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- Opening: a black page counts to 100 and slides away */
+@property --count {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 100;
+}
+
+.opening {
+  position: fixed;
+  z-index: 40;
+  inset: 0;
+  background: #000;
+  color: #fff;
+  pointer-events: none;
+  animation: leave 0.75s 0.45s var(--ease) both;
+}
+
+.opening::after {
+  position: absolute;
+  right: var(--side);
+  bottom: 8px;
+  counter-reset: count var(--count);
+  content: counter(count) "%";
+  animation: count 0.45s linear;
+}
+
+.seen .opening {
+  display: none;
+}
+
+@keyframes leave {
+  to {
+    transform: translateX(-100%);
+    visibility: hidden;
+  }
+}
+
+@keyframes count {
+  from {
+    --count: 0;
+  }
+}
+
+/* ---------------------------------------------------------------- Top line */
+.top {
+  position: fixed;
+  z-index: 20;
+  inset: 0 0 auto;
+  height: 32px;
+  padding: 0 var(--side);
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 0 var(--gap);
+  align-items: center;
+  white-space: nowrap;
+  pointer-events: none;
+  /* White minus white is black. White minus a dark photo is white. */
+  color: #fff;
+  mix-blend-mode: difference;
+}
+
+.top :is(a, button) {
+  padding: 8px 0;
+  pointer-events: auto;
+}
+
+.top :is(.links a:not([aria-current]), .modes [aria-pressed="false"]),
+.is-inside .links a:not([aria-current]) {
+  color: #8a8a8a;
+}
+
+.mark {
+  grid-column: 1 / span 2;
+  justify-self: start;
+  display: flex;
+}
+
+/* His whole name at the top of the page and under the pointer. Further down, only the first letters. */
+.mark span {
+  display: grid;
+  grid-template-columns: 0fr;
+  opacity: 0;
+  transition: grid-template-columns 0.55s var(--out), opacity 0.3s;
+}
+
+.mark i {
+  overflow: hidden;
+  font-style: normal;
+}
+
+:is(.is-top .mark, .mark:focus-visible, .has-menu .mark) span {
+  grid-template-columns: 1fr;
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .mark:hover span {
+    grid-template-columns: 1fr;
+    opacity: 1;
+  }
+}
+
+.modes {
+  grid-column: 3 / span 4;
+  display: flex;
+  gap: 8px;
+}
+
+.back {
+  grid-column: 3 / span 4;
+  justify-self: start;
+}
+
+.links {
+  grid-column: 8 / -1;
+  display: flex;
+  gap: 1.5em;
+}
+
+.top :is(.names, .menu, .line) {
+  display: none;
+}
+
+/* The names under the small photos do not run through the top line. */
+.is-grid .view::before {
+  content: "";
+  position: fixed;
+  z-index: 5;
+  inset: 0 0 auto;
+  height: 32px;
+  background: var(--paper);
+}
+
+/* ---------------------------------------------------------------- Middle line and number */
+.passing {
+  position: fixed;
+  z-index: 10;
+  inset: 50% 0 auto;
+  translate: 0 -50%;
+  padding: 0 var(--side);
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 0 var(--gap);
+  white-space: nowrap;
+  color: var(--soft);
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+
+.passing b,
+.facts b,
+.series__next b {
+  margin-left: 0.6em;
+  color: var(--ink);
+}
+
+.passing__count b {
+  margin-left: 0;
+}
+
+.passing__series {
+  grid-column: 8 / -1;
+}
+
+.passing b {
+  display: inline-block;
+}
+
+.far {
+  position: fixed;
+  z-index: 10;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.is-grid :is(.passing, .far),
+.app:not(.is-home, .is-series) .far {
+  opacity: 0;
+}
+
+/* The name of the series goes with the pointer. */
+.tip {
+  position: fixed;
+  z-index: 15;
+  left: 0;
+  top: 0;
+  color: #fff;
+  mix-blend-mode: difference;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.tip.is-on {
+  opacity: 1;
+}
+
+/* ---------------------------------------------------------------- All work */
+/* From one page to the next: this one fades and blurs, then the next one comes. */
+.view {
+  transition: opacity 0.45s;
+}
+
+/* Blur moves what is fixed inside it, so a post blurs its two parts and not the whole. */
+.view > :not(.post),
+.post > * {
+  transition: filter 0.45s, opacity 0.3s;
+  animation: arrive 0.5s backwards;
+}
+
+.is-leaving .view {
+  opacity: 0;
+  transition-duration: 0.22s;
+}
+
+.is-leaving .view > :not(.post),
+.is-leaving .post > * {
+  filter: blur(14px);
+  transition-duration: 0.22s;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    filter: blur(14px);
+  }
+}
+
+.home,
+.journal {
+  position: relative;
+  min-height: 100svh;
+  padding: 58px var(--side) 8px;
+}
+
+.works {
+  width: calc(var(--at) * 4 - var(--gap));
+  margin-left: calc(var(--at) * 2);
+  display: grid;
+  gap: var(--gap);
+}
+
+.entry a {
+  display: block;
+}
+
+.entry img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5 / 7;
+  object-fit: cover;
+  background: #f1f1f1;
+}
+
+.entry a:focus-visible {
+  outline-color: var(--ink);
+}
+
+.entry :is(.entry__name, .facts) {
+  display: none;
+}
+
+.is-grid .works {
+  width: auto;
+  margin: 0;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 56px var(--gap);
+}
+
+.is-grid .entry {
+  position: relative;
+}
+
+.is-grid .entry a {
+  width: var(--column);
+}
+
+.is-grid .entry__name {
+  display: block;
+  position: absolute;
+  left: 0;
+  top: calc(100% + 6px);
+  white-space: nowrap;
+}
+
+.foot {
+  position: absolute;
+  right: var(--side);
+  bottom: 8px;
+  color: var(--soft);
+}
+
+.is-grid .home {
+  padding-bottom: 88px;
+}
+
+/* ---------------------------------------------------------------- Journal: two across, from the second and the fifth column */
+.journal {
+  padding-bottom: 96px;
+}
+
+.posts {
+  width: calc(var(--at) * 5 - var(--gap));
+  margin-left: var(--at);
+  display: grid;
+  grid-template-columns: repeat(2, calc(var(--at) * 2 - var(--gap)));
+  justify-content: space-between;
+  gap: 72px 0;
+}
+
+.posts a {
+  display: block;
+}
+
+.posts img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 230 / 314;
+  object-fit: cover;
+  background: #f1f1f1;
+}
+
+:is(.posts, .post) time {
+  display: block;
+  color: var(--soft);
+}
+
+.posts time {
+  margin: 8px 0 4px;
+}
+
+.posts h2 {
+  font: inherit;
+  text-wrap: pretty;
+}
+
+.none {
+  margin-left: var(--at);
+  color: var(--soft);
+}
+
+/* The words of a page do not run through the top line. */
+:is(.is-journal, .is-post) .view::before {
+  content: "";
+  position: fixed;
+  z-index: 5;
+  inset: 0 0 auto;
+  height: 32px;
+  background: var(--paper);
+}
+
+.is-post .view::before {
+  left: calc(var(--side) + var(--at) * 5);
+}
+
+/* One post: the cover stays on the left, the words pass on the right. */
+.post__cover {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: calc(var(--side) + var(--at) * 5 - var(--gap));
+  height: 100svh;
+  object-fit: cover;
+  background: #f1f1f1;
+}
+
+.post__text {
+  width: calc(var(--at) * 3 - var(--gap));
+  margin-left: calc(var(--side) + var(--at) * 7);
+  padding: 37svh 0 120px;
+  font-size: max(13px, var(--text));
+  line-height: 1.4;
+  overflow-wrap: break-word;
+}
+
+.post h1 {
+  margin: 8px 0 52px;
+  font-size: clamp(26px, 2vw, 40px);
+  font-weight: 500;
+  line-height: 1.03;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.post__text > :is(p, blockquote, ul, ol) {
+  margin-bottom: 1.1em;
+}
+
+.post__text h2 {
+  margin: 1.8em 0 1.1em;
+  font: inherit;
+  font-weight: 650;
+}
+
+.post__text blockquote {
+  padding-left: calc(var(--column) / 3);
+  color: var(--soft);
+}
+
+.post__text ul {
+  padding-left: 1.1em;
+  list-style: disc;
+}
+
+.post__text ol {
+  padding-left: 1.4em;
+}
+
+.post__text p a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.post__text img {
+  width: 100%;
+  height: auto;
+  margin: 40px 0;
+  background: #f1f1f1;
+}
+
+.post__text .post__wide {
+  display: none;
+}
+
+.post__wide + img {
+  margin-top: 0;
+}
+
+/* ---------------------------------------------------------------- One series, sideways */
+.series {
+  height: 100svh;
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  overflow: auto hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  outline: none;
+}
+
+.series::-webkit-scrollbar {
+  display: none;
+}
+
+.series__about {
+  flex: none;
+  width: calc(var(--side) + var(--at) * 7 - var(--gap));
+  padding-left: var(--side);
+  font: inherit;
+  white-space: nowrap;
+  color: var(--soft);
+}
+
+.series__photo {
+  --wide: min(30.6vw, (100svh - 120px) * 2 / 3);
+  flex: none;
+  width: var(--wide);
+  height: auto;
+  background: #f1f1f1;
+  cursor: pointer;
+}
+
+.series__next {
+  flex: none;
+  align-self: stretch;
+  width: calc(var(--at) * 7);
+  padding-left: calc(var(--at) * 2 - var(--gap));
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  color: var(--soft);
+}
+
+.series__next > * {
+  width: calc(var(--at) * 3);
+}
+
+.series__next:focus-visible {
+  outline-offset: -4px;
+}
+
+/* ---------------------------------------------------------------- CV: like a post, and always whole on the screen */
+.cv {
+  position: fixed;
+  z-index: 12;
+  inset: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  background: var(--paper);
+  outline: none;
+  animation: show 0.3s backwards;
+  transition: opacity 0.22s;
+}
+
+.cv > * {
+  animation: arrive 0.5s backwards;
+}
+
+.cv.is-closing {
+  opacity: 0;
+}
+
+.cv .post__cover {
+  cursor: pointer;
+}
+
+/* All sizes in em, so the script changes only the size of the text. */
+.cv__text {
+  width: calc(var(--at) * 5 - var(--gap));
+  margin-left: calc(var(--side) + var(--at) * 7);
+  padding: 58px 0 24px;
+  font-size: max(13px, var(--text));
+  line-height: 1.4;
+}
+
+.cv:is(.is-small, .is-big) .cv__text {
+  cursor: zoom-in;
+}
+
+.cv__head {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  margin-bottom: 1.6em;
+}
+
+.cv h1 {
+  margin-top: -0.12em;
+  font-size: 2.2em;
+  font-weight: 500;
+  line-height: 1.03;
+  letter-spacing: -0.035em;
+}
+
+.cv__save {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -12px -10px -12px 0;
+}
+
+.cv__save svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  transition: translate 0.4s var(--out);
+}
+
+@media (hover: hover) {
+  .cv__save:hover svg {
+    translate: 0 3px;
+  }
+}
+
+/* The section, the year and the words each stand in a column of the page. */
+.cv__row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0 var(--gap);
+  margin-bottom: 1.15em;
+}
+
+.cv__row :is(h2, h3) {
+  font: inherit;
+}
+
+.cv__row h2,
+.cv__is {
+  grid-column: 1;
+  color: var(--soft);
+}
+
+.cv__is span {
+  display: block;
+}
+
+.cv__year {
+  grid-column: 2;
+  color: var(--soft);
+}
+
+.cv__entry,
+.cv__links {
+  grid-column: 3 / -1;
+  text-wrap: pretty;
+}
+
+.cv__row h3 {
+  font-weight: 650;
+}
+
+.cv__row h3 span {
+  margin-left: 0.4em;
+  font-weight: 500;
+  color: var(--soft);
+}
+
+.cv__whole {
+  white-space: nowrap;
+}
+
+.cv__links > * {
+  display: block;
+  width: fit-content;
+}
+
+.cv__links span a {
+  margin-right: 0.6em;
+}
+
+.cv__links a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* On a smaller computer the year stands below the section, so the words get more room. */
+@media screen and (max-width: 1279px) {
+  .cv__row {
+    grid-template-rows: auto 1fr;
+  }
+
+  .cv__year {
+    grid-column: 1;
+  }
+
+  .cv__entry,
+  .cv__links {
+    grid-column: 2 / -1;
+    grid-row: 1 / span 2;
+  }
+}
+
+/* The PDF is this print: one letter page, without the photo. */
+@page {
+  size: letter;
+  margin: 0.62in 0.65in;
+}
+
+@media print {
+  html:has(.cv) {
+    overflow: visible;
+  }
+
+  .app:has(.cv) > :not(.cv),
+  .cv :is(.post__cover, .cv__save) {
+    display: none;
+  }
+
+  .cv,
+  .cv > * {
+    position: static;
+    overflow: visible;
+    animation: none;
+  }
+
+  .cv__text {
+    width: auto;
+    margin: 0;
+    padding: 0;
+    font-size: 10pt !important;
+    line-height: 1.5;
+  }
+
+  .cv__head {
+    margin-bottom: 1.9em;
+  }
+
+  .cv__row {
+    grid-template-columns: 1.1in 1.1in minmax(0, 1fr);
+    margin-bottom: 1.4em;
+    break-inside: avoid;
+  }
+}
+
+/* ---------------------------------------------------------------- Phones, and tablets held upright.
+   A phone held sideways keeps the wide layout. The script has the same rule. */
+@media screen and (max-width: 899px) and (min-height: 521px), screen and (max-width: 480px) {
+  :root {
+    --side: 12px;
+    --text: 13px;
+    --bar: 44px;
+  }
+
+  .top {
+    height: var(--bar);
+    grid-template-columns: 1fr auto 1fr;
+    background: var(--paper);
+    color: var(--ink);
+    mix-blend-mode: normal;
+    pointer-events: auto;
+  }
+
+  .top :is(a, button) {
+    padding: 14px 0;
+  }
+
+  .mark {
+    grid-column: 1;
+  }
+
+  .top :is(.modes, .links) {
+    display: none;
+  }
+
+  .top .names {
+    grid-column: 2;
+    grid-row: 1;
+    display: block;
+  }
+
+  .names::before {
+    content: "";
+    display: inline-block;
+    margin: 0 7px 2px 0;
+    border: 3.5px solid transparent;
+    border-width: 5px 3px 0;
+    border-top-color: currentColor;
+    transition: rotate 0.3s var(--out);
+  }
+
+  .names[aria-expanded="true"]::before {
+    rotate: 180deg;
+  }
+
+  .back {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: center;
+  }
+
+  .top .menu {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+    display: block;
+  }
+
+  /* How far you are */
+  .top .line {
+    display: block;
+    position: absolute;
+    inset: auto 0 -1px;
+    height: 2px;
+    background: var(--ink);
+    transform-origin: 0 0;
+    scale: 0 1;
+  }
+
+  :is(.passing, .far, .tip) {
+    display: none;
+  }
+
+  .is-grid .view::before {
+    display: none;
+  }
+
+  .home,
+  .journal {
+    padding: calc(var(--bar) + 10px) var(--side) 28px;
+  }
+
+  .works,
+  .is-grid .works {
+    width: auto;
+    margin: 0;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 56px;
+  }
+
+  .is-grid .entry a {
+    width: auto;
+  }
+
+  .is-grid .entry__name {
+    display: none;
+  }
+
+  .entry .facts,
+  .facts {
+    display: flex;
+    justify-content: space-between;
+    color: var(--soft);
+  }
+
+  .entry .facts {
+    margin-top: 9px;
+  }
+
+  .series__next > div {
+    display: flex;
+    justify-content: space-between;
+    font: inherit;
+  }
+
+  .foot {
+    position: static;
+    margin-top: 72px;
+    text-align: right;
+  }
+
+  .is-grid .home {
+    padding-bottom: 28px;
+  }
+
+  /* One series, downwards */
+  .series {
+    height: auto;
+    min-height: 100svh;
+    padding: calc(var(--bar) + 44px) var(--side) 28px;
+    flex-direction: column;
+    align-items: stretch;
+    overflow: visible;
+  }
+
+  .series__about {
+    width: auto;
+    padding: 0 0 6px;
+  }
+
+  .series__photo {
+    width: 100%;
+  }
+
+  .series__next {
+    width: auto;
+    margin-top: 48px;
+    padding: 8px 0;
+    display: grid;
+    align-self: auto;
+    gap: 14px;
+  }
+
+  .series__next > * {
+    width: auto;
+  }
+
+  /* Journal: the cover on the left, the title beside it */
+  .posts {
+    width: auto;
+    margin: 0;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .posts a {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 8px;
+  }
+
+  .posts time {
+    margin: 4px 0 2px;
+  }
+
+  .none {
+    margin: 0;
+  }
+
+  :is(.is-journal, .is-post) .view::before {
+    display: none;
+  }
+
+  .post {
+    padding: calc(var(--bar) + 20px) var(--side) 40px;
+  }
+
+  .post__cover {
+    display: none;
+  }
+
+  .post__text {
+    width: auto;
+    margin: 0;
+    padding: 0;
+    font-size: 15px;
+  }
+
+  .post time {
+    font-size: 13px;
+  }
+
+  .post h1 {
+    margin-bottom: 20px;
+  }
+
+  .post__text .post__wide {
+    display: block;
+    width: calc(100% + 2 * var(--side));
+    margin: 0 calc(var(--side) * -1) 44px;
+  }
+
+  /* CV: the section and the year on the left, the words on the right */
+  .is-cv .line {
+    display: none;
+  }
+
+  .cv {
+    top: var(--bar);
+  }
+
+  .cv__text {
+    width: auto;
+    margin: 0;
+    padding: 10px var(--side) 12px;
+    font-size: 15px;
+    line-height: 1.36;
+  }
+
+  .cv__head {
+    margin-bottom: 0.7em;
+  }
+
+  .cv__row {
+    grid-template-columns: 6.6em minmax(0, 1fr);
+    margin-bottom: 0.8em;
+  }
+
+  .cv__row :is(h2, .cv__year),
+  .cv__is {
+    grid-column: 1;
+  }
+
+  .cv__entry,
+  .cv__links {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
+  .cv__row {
+    grid-template-rows: auto 1fr;
+  }
+
+  /* The lists behind the words in the top line */
+  .panel {
+    position: fixed;
+    z-index: 19;
+    inset: 0;
+    padding: calc(var(--bar) + 36px) var(--side) 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--paper);
+    color: var(--soft);
+    font-size: clamp(40px, 12vw, 64px);
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+    animation: show 0.3s both;
+  }
+
+  .panel.is-names {
+    font-size: 25px;
+    line-height: 1.5;
+    letter-spacing: -0.02em;
+  }
+
+  .panel [aria-current] {
+    color: var(--ink);
+  }
+}
+
+@media (min-width: 900px), (min-width: 481px) and (max-height: 520px) {
+  .panel {
+    display: none;
+  }
+}
+
+@keyframes show {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  *::backdrop {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
+}
